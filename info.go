@@ -175,7 +175,7 @@ func unit(n string, u string) float64 {
 
 // netBytes returns total in/out bytes on the interface the default route uses.
 func netBytes() (iface string, rx, tx float64) {
-	for _, l := range strings.Split(run("route", "-n", "get", "default"), "\n") {
+	for _, l := range strings.Split(run("/sbin/route", "-n", "get", "default"), "\n") {
 		if f := strings.Fields(l); len(f) == 2 && f[0] == "interface:" {
 			iface = f[1]
 		}
@@ -183,7 +183,7 @@ func netBytes() (iface string, rx, tx float64) {
 	if iface == "" {
 		return
 	}
-	for _, l := range strings.Split(run("netstat", "-ibn", "-I", iface), "\n") {
+	for _, l := range strings.Split(run("/usr/sbin/netstat", "-ibn", "-I", iface), "\n") {
 		f := strings.Fields(l)
 		if len(f) >= 10 && strings.HasPrefix(f[2], "<Link#") {
 			// Name Mtu Network Address Ipkts Ierrs Ibytes Opkts Oerrs Obytes
@@ -198,7 +198,7 @@ func netBytes() (iface string, rx, tx float64) {
 func topProcs() []Proc {
 	var ps []Proc
 	merged := map[string]float64{}
-	for _, l := range strings.Split(run("ps", "-Aceo", "pcpu=,comm="), "\n") {
+	for _, l := range strings.Split(run("/bin/ps", "-Aceo", "pcpu=,comm="), "\n") {
 		f := strings.Fields(l)
 		if len(f) < 2 {
 			continue
@@ -228,7 +228,7 @@ func push(h []float64, v float64) []float64 {
 }
 
 func sysSampler() {
-	memTotal, _ := strconv.ParseFloat(strings.TrimSpace(run("sysctl", "-n", "hw.memsize")), 64)
+	memTotal, _ := strconv.ParseFloat(strings.TrimSpace(run("/usr/sbin/sysctl", "-n", "hw.memsize")), 64)
 	var s SysStats
 	s.Cores = runtime.NumCPU()
 	s.MemTotal = memTotal
@@ -236,7 +236,7 @@ func sysSampler() {
 	lastT := time.Now()
 	for {
 		// top's second sample is the CPU use over the 1 second between them
-		out := run("top", "-l", "2", "-n", "0", "-s", "1")
+		out := run("/usr/bin/top", "-l", "2", "-n", "0", "-s", "1")
 		if m := reCPU.FindAllStringSubmatch(out, -1); len(m) > 0 {
 			idle, _ := strconv.ParseFloat(m[len(m)-1][1], 64)
 			s.CPU = 100 - idle
@@ -260,7 +260,7 @@ func sysSampler() {
 			s.DiskSize = float64(fs.Blocks) * float64(fs.Bsize)
 		}
 
-		batt := run("pmset", "-g", "batt")
+		batt := run("/usr/bin/pmset", "-g", "batt")
 		s.Battery, s.Charging = -1, ""
 		if m := reBatt.FindStringSubmatch(batt); m != nil {
 			s.Battery, _ = strconv.Atoi(m[1])
@@ -269,11 +269,11 @@ func sysSampler() {
 		s.OnAC = strings.Contains(batt, "AC Power")
 
 		s.Load = s.Load[:0]
-		for _, f := range strings.Fields(strings.Trim(strings.TrimSpace(run("sysctl", "-n", "vm.loadavg")), "{}")) {
+		for _, f := range strings.Fields(strings.Trim(strings.TrimSpace(run("/usr/sbin/sysctl", "-n", "vm.loadavg")), "{}")) {
 			v, _ := strconv.ParseFloat(f, 64)
 			s.Load = append(s.Load, v)
 		}
-		if m := reBoot.FindStringSubmatch(run("sysctl", "-n", "kern.boottime")); m != nil {
+		if m := reBoot.FindStringSubmatch(run("/usr/sbin/sysctl", "-n", "kern.boottime")); m != nil {
 			b, _ := strconv.ParseInt(m[1], 10, 64)
 			s.Uptime = time.Now().Unix() - b
 		}
