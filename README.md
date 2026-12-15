@@ -112,11 +112,16 @@ cd ~/code/tickerdisplay && ./update.sh
 The weekly crypto refresh's edits to `config.json` are backed up and redone automatically; other local edits stop
 the update and are shown in the message. `./update.sh main` switches to another branch first.
 
-**First time on a Mac that still runs the Brave version** (start.sh + launchd jobs):
+### First time on the Mac mini (or any Mac still on the Brave version)
+
+Run this once on that Mac:
 
 ```bash
 cd ~/code/tickerdisplay && git checkout -- config.json && git switch main && git pull && ./install.sh
 ```
+
+Then, at that Mac, allow **Tickerbar** to use **Calendars** and **Reminders** when macOS asks (and Spotify / Music
+the first time music plays). From then on, updates come from **Install Update** in the Tickerbar menu.
 
 Tickerbar removes the old login, watchdog and weekly jobs and closes the Brave window the first time it runs.
 The full checklist is in **[docs/upgrading.md](docs/upgrading.md)**; what changed in each version is in **[CHANGELOG.md](CHANGELOG.md)**.
