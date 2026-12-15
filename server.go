@@ -42,6 +42,7 @@ func noStore(h http.Handler) http.Handler {
 func serve() error {
 	go refresher()
 	mux := http.NewServeMux()
+	infoHandlers(mux)
 	mux.HandleFunc("/news", func(w http.ResponseWriter, r *http.Request) {
 		news.RLock()
 		items := news.items

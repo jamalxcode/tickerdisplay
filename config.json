@@ -577,5 +577,26 @@
     }
   ],
   "news_max_age_hours": 48,
-  "news_general_max": 20
+  "news_general_max": 20,
+  "location": {
+    "name": "Kuwait City",
+    "lat": 29.3759,
+    "lon": 47.9774,
+    "tz": "Asia/Kuwait",
+    "prayer_method": 9
+  },
+  "modes": [
+    {
+      "id": "markets",
+      "seconds": 90
+    },
+    {
+      "id": "today",
+      "seconds": 25
+    },
+    {
+      "id": "system",
+      "seconds": 20
+    }
+  ]
 }

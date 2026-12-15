@@ -22,6 +22,23 @@ type Config struct {
 	NewsPriority    []Tier     `json:"news_priority"`
 	NewsMaxAgeHours float64    `json:"news_max_age_hours"`
 	NewsGeneralMax  int        `json:"news_general_max"`
+	Location        *Location  `json:"location,omitempty"`
+	Modes           []Mode     `json:"modes,omitempty"`
+}
+
+// Location drives the weather, air quality and prayer times panel.
+type Location struct {
+	Name         string  `json:"name"`
+	Lat          float64 `json:"lat"`
+	Lon          float64 `json:"lon"`
+	TZ           string  `json:"tz"`
+	PrayerMethod int     `json:"prayer_method"` // Aladhan calculation method (9 = Kuwait)
+}
+
+// Mode is one panel in the rotation of the middle of the bar, shown for Seconds.
+type Mode struct {
+	ID      string `json:"id"` // markets | today | system
+	Seconds int    `json:"seconds"`
 }
 
 type Row struct {

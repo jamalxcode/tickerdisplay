@@ -4,6 +4,10 @@ A CNBC-style scrolling market and news ticker for a slim 1920×480 bar display o
 
 - **Status bar:** clock, NYSE open / pre-market / after-hours / closed, live BTC price (Binance, Coinbase fallback), world clocks
 - **Three price rows** (TradingView Ticker Tape widgets): markets & FX, top 6 crypto, top 30 commodities
+- **Rotating middle panels** (the space of the price rows, switched on a timer with a progress line):
+  - **Markets:** the three price rows below
+  - **Today:** weather, feels-like, wind, UV, sunrise/sunset, air quality and dust alert (Open-Meteo), the next 16 hours, and prayer times with a live countdown and the Hijri date (Aladhan)
+  - **System:** live Mac CPU, memory and network with sparklines, disk free, battery, uptime and the busiest apps
 - **News crawl:** 28 RSS sources, prioritised by region — Kuwait → neighbours (Saudi Arabia, Iraq) → Arab world → Iran → wider region → general — with coloured region badges and English + Arabic keyword matching
 
 ## Requirements
@@ -32,6 +36,7 @@ To build by hand: `go build -o tickerbar .`
 | `index.html` | The ticker page (layout, clocks, news crawl, TradingView widgets) |
 | `main.go` | `tickerbar` command (`serve`, `update-lists`, `brave-prefs`) and the config types |
 | `server.go` | Local server on 127.0.0.1:8787: serves the page and the news at `/news`, refreshing feeds every 5 min in the background |
+| `info.go` | `/info` (weather, air quality, prayer times, refreshed in the background) and `/system` (Mac stats sampled every few seconds) |
 | `news.go` | RSS fetching, region tagging (English + Arabic keywords), ranking and per-region caps |
 | `config.json` | Ticker symbols, news sources, region keywords and per-region slot counts, world clocks |
 | `lists.go` | `update-lists`: rebuilds the price rows: top 6 crypto by 24h volume (CoinGecko, stablecoins skipped), commodities by typical futures volume |
@@ -48,5 +53,10 @@ Edit `config.json`:
 - `news` — RSS sources (`limit` = max headlines per source)
 - `news_priority` — region tiers: keywords, badge colour, `max` headlines per tier
 - `news_general_max`, `news_max_age_hours`
+
+- `modes` — the rotating panels in order: `markets`, `today`, `system`, each with `seconds` on screen
+- `location` — `name`, `lat`, `lon`, `tz` and `prayer_method` ([Aladhan method](https://aladhan.com/calculation-methods); 9 = Kuwait) for the Today panel
+
+To hold one panel while testing, open `http://localhost:8787/?mode=today` (or `system`, `markets`).
 
 Scroll speed of the news crawl: `--news-speed` at the top of `index.html`.
