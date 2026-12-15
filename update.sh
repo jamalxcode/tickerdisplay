@@ -6,8 +6,17 @@ DIR="${0:A:h}"
 cd "$DIR" || exit 1
 export PATH="/opt/homebrew/bin:/usr/local/go/bin:/usr/local/bin:$PATH"
 
-if [[ -n "$(git status --porcelain --untracked-files=no)" ]]; then
-  echo "Local changes in $DIR — commit or stash them first:"; git status --short --untracked-files=no; exit 1
+# The weekly crypto refresh rewrites config.json on this machine. If that's the only local change,
+# back it up, take GitHub's version, and re-rank the crypto again after updating.
+CHANGED=$(git status --porcelain --untracked-files=no)
+REFRESH_LISTS=""
+if [[ "$CHANGED" == " M config.json" ]]; then
+  cp config.json config.before-update.json
+  git checkout -- config.json
+  REFRESH_LISTS=1
+  echo "config.json had local changes (usually the weekly crypto refresh): saved as config.before-update.json"
+elif [[ -n "$CHANGED" ]]; then
+  echo "Local changes in $DIR — commit or stash them first:"; echo "$CHANGED"; exit 1
 fi
 git fetch --prune origin || exit 1
 [[ -n "$1" ]] && { git switch "$1" 2>/dev/null || git switch -c "$1" --track "origin/$1" || exit 1; }
@@ -20,5 +29,6 @@ AFTER=$(git rev-parse HEAD)
 
 # rebuild and restart everything (start.sh rebuilds the Go program when its code changed)
 (cd "$DIR" && go build -o tickerbar .) || { echo "Build failed"; exit 1; }
+[[ -n "$REFRESH_LISTS" ]] && { "$DIR/tickerbar" update-lists || cp config.before-update.json config.json; }
 pkill -f "$DIR/tickerbar serve"; sleep 1
 "$DIR/install.sh"   # re-registers the login / weekly / watchdog jobs; the login job relaunches the ticker now

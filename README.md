@@ -16,7 +16,8 @@ other displays, with newsroom-style transitions and a breaking-news takeover.
 └──────────────────────────────────────────────────────────────────────────────┘
 ```
 
-Design notes, the ideas we considered and why things are the way they are: [docs/design-notes.md](docs/design-notes.md).
+**Docs:** [upgrading](docs/upgrading.md) · [changelog](CHANGELOG.md) · [design notes](docs/design-notes.md) — the ideas we
+considered and why things are the way they are · [conversation log](docs/conversation.md) — how this version was built.
 
 ## What it shows
 
@@ -86,7 +87,13 @@ cd ~/code/tickerdisplay && ./update.sh
 
 `update.sh` pulls the latest code from GitHub for the branch you're on, rebuilds the Go program (and the
 helper app if its code changed), re-registers the login / weekly / watchdog jobs and relaunches the bar.
-`./update.sh main` switches to another branch first. It refuses to run over uncommitted local edits.
+The weekly crypto refresh's edits to `config.json` are backed up and redone automatically; other local edits
+stop it. `./update.sh main` switches to another branch first.
+
+**First time on a Mac that has the original ticker** (no `update.sh` yet): `git checkout -- config.json && git switch main && git pull && ./update.sh`
+(the first command undoes the weekly refresh's edit so the pull can go through), then allow Tickerbar Helper's Calendar and Reminders prompts at that Mac. The full checklist — Xcode tools, permissions,
+display rotation, local edits, checking and rolling back — is in **[docs/upgrading.md](docs/upgrading.md)**.
+What changed in each version: **[CHANGELOG.md](CHANGELOG.md)**.
 
 ## Everyday commands
 

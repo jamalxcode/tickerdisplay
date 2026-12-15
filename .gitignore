@@ -8,3 +8,4 @@ __pycache__/
 .helper/
 helper/build/
 tasks.md
+config.before-update.json
