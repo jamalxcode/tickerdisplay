@@ -1,0 +1,154 @@
+package main
+
+// Your choices from the menu bar (which displays rotate, transition, alerts, screen) live in
+// ~/Library/Application Support/Tickerbar/settings.json — not in config.json, so updates from
+// GitHub never clash with them. The page reads config.json through /config.json, which applies them.
+
+import (
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"os"
+	"path/filepath"
+	"slices"
+	"sync"
+)
+
+type Settings struct {
+	HiddenPanels   []string `json:"hidden_panels"`         // panel ids left out of the rotation
+	Transitions    []string `json:"transitions,omitempty"` // styles to use in turn (overrides config.json when set)
+	Shuffle        bool     `json:"transition_shuffle"`    // pick among them at random instead of in turn
+	HourlyFlap     *bool    `json:"hourly_flap,omitempty"` // overrides config.json when set
+	AlertsOff      []string `json:"alerts_off"`            // news | btc | prayer | aqi | meeting
+	Screen         string   `json:"screen,omitempty"`      // the display to show the bar on ("" = find it)
+	BarHidden      bool     `json:"bar_hidden"`
+	ListsRefreshed string   `json:"lists_refreshed,omitempty"` // ISO week of the last crypto re-rank
+}
+
+var settings struct {
+	sync.Mutex
+	s      Settings
+	loaded bool
+}
+
+func settingsPath() string {
+	dir, _ := os.UserConfigDir() // ~/Library/Application Support
+	return filepath.Join(dir, "Tickerbar", "settings.json")
+}
+
+// getSettings returns a copy of the current settings, loading them on first use.
+func getSettings() Settings {
+	settings.Lock()
+	defer settings.Unlock()
+	if !settings.loaded {
+		if data, err := os.ReadFile(settingsPath()); err == nil {
+			json.Unmarshal(data, &settings.s)
+		}
+		settings.loaded = true
+	}
+	s := settings.s
+	s.HiddenPanels = slices.Clone(s.HiddenPanels)
+	s.AlertsOff = slices.Clone(s.AlertsOff)
+	s.Transitions = slices.Clone(s.Transitions)
+	return s
+}
+
+func settingsExist() bool { _, err := os.Stat(settingsPath()); return err == nil }
+
+// changeSettings applies fn and saves.
+func changeSettings(fn func(*Settings)) {
+	getSettings()
+	settings.Lock()
+	fn(&settings.s)
+	data, _ := json.MarshalIndent(settings.s, "", "  ")
+	settings.Unlock()
+	os.MkdirAll(filepath.Dir(settingsPath()), 0o755)
+	os.WriteFile(settingsPath(), data, 0o644)
+}
+
+func toggle(list []string, v string) []string {
+	if i := slices.Index(list, v); i >= 0 {
+		return slices.Delete(list, i, i+1)
+	}
+	return append(list, v)
+}
+
+// alert switches map to the config.json "breaking" fields that turn them off when 0
+var alertFields = map[string]string{"news": "news_minutes", "btc": "btc_move_pct", "prayer": "prayer_minutes", "aqi": "aqi", "meeting": "meeting_minutes"}
+
+// mergedConfig is config.json with the menu choices applied.
+func mergedConfig() (map[string]any, error) {
+	data, err := os.ReadFile(configPath())
+	if err != nil {
+		return nil, err
+	}
+	var cfg map[string]any
+	if err := json.Unmarshal(data, &cfg); err != nil {
+		return nil, err
+	}
+	s := getSettings()
+	if modes, ok := cfg["modes"].([]any); ok {
+		var keep []any
+		for _, m := range modes {
+			if mm, ok := m.(map[string]any); ok && slices.Contains(s.HiddenPanels, fmt.Sprint(mm["id"])) {
+				continue
+			}
+			keep = append(keep, m)
+		}
+		if keep == nil {
+			keep = []any{map[string]any{"id": "markets", "seconds": 0}}
+		}
+		cfg["modes"] = keep
+	}
+	if len(s.Transitions) > 0 {
+		cfg["transitions"] = s.Transitions
+	}
+	if s.Shuffle {
+		cfg["transition_shuffle"] = true
+	}
+	if s.HourlyFlap != nil {
+		cfg["hourly_flap"] = *s.HourlyFlap
+	}
+	b, _ := cfg["breaking"].(map[string]any)
+	if b == nil {
+		b = map[string]any{}
+		cfg["breaking"] = b
+	}
+	for _, a := range s.AlertsOff {
+		if f := alertFields[a]; f != "" {
+			b[f] = 0
+		}
+	}
+	return cfg, nil
+}
+
+func configHandler(w http.ResponseWriter, r *http.Request) {
+	cfg, err := mergedConfig()
+	if err != nil {
+		http.Error(w, err.Error(), 500)
+		return
+	}
+	writeJSON(w, cfg)
+}
+
+// panelNames lists every display the menu offers, in config order (falling back to the known set).
+var panelTitles = map[string]string{
+	"markets": "Markets (price tapes)", "today": "Today — weather & prayer", "btc": "Bitcoin chart",
+	"calendar": "Calendar", "heatmap": "Market heatmap", "fx": "Dinar & gold", "clocks": "World clocks",
+	"tasks": "To do", "flights": "Airspace radar", "music": "Now playing", "system": "Your Mac",
+}
+
+func panelIDs() []string {
+	var ids []string
+	if cfg, err := loadConfig(); err == nil {
+		for _, m := range cfg.Modes {
+			if !slices.Contains(ids, m.ID) {
+				ids = append(ids, m.ID)
+			}
+		}
+	}
+	if len(ids) == 0 {
+		ids = []string{"markets", "today", "btc", "calendar", "heatmap", "fx", "clocks", "tasks", "flights", "music", "system"}
+	}
+	return ids
+}

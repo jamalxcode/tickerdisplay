@@ -9,3 +9,5 @@ __pycache__/
 helper/build/
 tasks.md
 config.before-update.json
+build/
+/tickerbar

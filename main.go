@@ -1,9 +1,9 @@
-// Command tickerbar runs the ticker bar: a local page/news server, the weekly
-// top-30 list refresh, and the Brave profile tweaks used by start.sh.
+// Tickerbar: the menu bar app that shows the ticker on the bar display, and its command line.
 //
-//	tickerbar serve                  serve index.html and /news on 127.0.0.1:8787
-//	tickerbar update-lists           re-rank the top-30 stocks and crypto in config.json
-//	tickerbar brave-prefs <profile>  hide Brave's full-screen toolbar and analytics notice
+//	Tickerbar                        (no arguments) run as the menu bar app — see app.go
+//	tickerbar serve                  only the page/data server on 127.0.0.1:8787
+//	tickerbar update-lists           re-rank the top crypto in config.json
+//	tickerbar make-icon <dir>        draw the app icon into an .iconset folder
 package main
 
 import (
@@ -12,23 +12,27 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 // Config mirrors config.json. Field order here is the order written back to disk.
 type Config struct {
-	Rows            []Row      `json:"rows"`
-	News            []Feed     `json:"news"`
-	Clocks          [][]string `json:"clocks"`
-	NewsPriority    []Tier     `json:"news_priority"`
-	NewsMaxAgeHours float64    `json:"news_max_age_hours"`
-	NewsGeneralMax  int        `json:"news_general_max"`
-	Location        *Location  `json:"location,omitempty"`
-	Modes           []Mode     `json:"modes,omitempty"`
-	Transition      string     `json:"transition,omitempty"`  // wipe | flap | push | roll | fade
-	HourlyFlap      *bool      `json:"hourly_flap,omitempty"` // split-flap on the first switch of each hour
-	Breaking        *Breaking  `json:"breaking,omitempty"`
-	WorldClocks     []WorldClk `json:"world_clocks,omitempty"`
-	Flights         *Flights   `json:"flights,omitempty"`
+	Rows              []Row      `json:"rows"`
+	News              []Feed     `json:"news"`
+	Clocks            [][]string `json:"clocks"`
+	NewsPriority      []Tier     `json:"news_priority"`
+	NewsMaxAgeHours   float64    `json:"news_max_age_hours"`
+	NewsGeneralMax    int        `json:"news_general_max"`
+	Location          *Location  `json:"location,omitempty"`
+	Modes             []Mode     `json:"modes,omitempty"`
+	Transition        string     `json:"transition,omitempty"`         // wipe | flap | push | roll | fade
+	Transitions       []string   `json:"transitions,omitempty"`        // several styles, taken in turn
+	TransitionShuffle bool       `json:"transition_shuffle,omitempty"` // …or at random
+	HourlyFlap        *bool      `json:"hourly_flap,omitempty"`        // split-flap on the first switch of each hour
+	Breaking          *Breaking  `json:"breaking,omitempty"`
+	WorldClocks       []WorldClk `json:"world_clocks,omitempty"`
+	Flights           *Flights   `json:"flights,omitempty"`
+	DisplayName       string     `json:"display_name,omitempty"` // part of the bar display's name (default LC0801)
 }
 
 // Breaking sets when the breaking takeover interrupts the rotation (0 turns a trigger off).
@@ -90,7 +94,9 @@ type Tier struct {
 	Max      int      `json:"max"`
 }
 
-// baseDir is the folder holding config.json and index.html: the binary's own folder.
+// baseDir is the project folder holding config.json, index.html and the panels. For the
+// command-line binary that's its own folder; Tickerbar.app records it at build time in
+// Contents/Resources/repo-path, so the app always serves the live files from the repo.
 func baseDir() string {
 	exe, err := os.Executable()
 	if err != nil {
@@ -98,6 +104,12 @@ func baseDir() string {
 	}
 	if real, err := filepath.EvalSymlinks(exe); err == nil {
 		exe = real
+	}
+	if strings.Contains(exe, ".app/Contents/MacOS/") {
+		res := filepath.Join(filepath.Dir(filepath.Dir(exe)), "Resources", "repo-path")
+		if data, err := os.ReadFile(res); err == nil {
+			return strings.TrimSpace(string(data))
+		}
 	}
 	return filepath.Dir(exe)
 }
@@ -126,8 +138,8 @@ func saveConfig(cfg *Config) error {
 
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "usage: tickerbar serve | update-lists | brave-prefs <profile-dir>")
-		os.Exit(2)
+		runApp() // Tickerbar.app: menu bar + the bar window (app.go)
+		return
 	}
 	var err error
 	switch os.Args[1] {
@@ -135,14 +147,14 @@ func main() {
 		err = serve()
 	case "update-lists":
 		err = updateLists()
-	case "brave-prefs":
+	case "make-icon":
 		if len(os.Args) < 3 {
-			err = fmt.Errorf("brave-prefs needs the profile folder")
+			err = fmt.Errorf("make-icon needs an output folder (.iconset)")
 		} else {
-			err = bravePrefs(os.Args[2])
+			err = makeIconset(os.Args[2])
 		}
 	default:
-		err = fmt.Errorf("unknown command %q", os.Args[1])
+		err = fmt.Errorf("unknown command %q (usage: tickerbar [serve | update-lists | make-icon <dir.iconset>])", os.Args[1])
 	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "tickerbar:", err)

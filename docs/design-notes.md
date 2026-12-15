@@ -101,8 +101,10 @@ World clocks 20 → To do 20 → Airspace 25 → Now playing 20 → Your Mac 15.
   titles are shown since that's the point of the panel.
 - **Alerts show once.** Each takeover has a key (headline, prayer + date, meeting + start, hour bucket for BTC,
   day for AQI) remembered in the kiosk profile's local storage, so relaunches don't repeat them.
-- **Not one app (yet).** Today it is a Go server + a web page in Brave kiosk + shell scripts + launchd jobs +
-  the helper. A natural next step is a single menu-bar app with its own window (no Brave, Start/Stop in the menu bar).
+- **One app now.** It started as a Go server + a web page in Brave kiosk + shell scripts + launchd jobs + a Swift
+  helper. Tickerbar.app replaced all of that: Go for everything that can be Go, a single Objective-C file (cgo) for
+  the menu bar item, the WebKit window, EventKit and AppleScript. The page stays a web page served live from the repo,
+  so page changes need a reload, not a rebuild. Menu choices live outside `config.json` so updates never conflict.
 
 ## Ideas parked for later
 

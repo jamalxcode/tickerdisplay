@@ -5,12 +5,11 @@ package main
 //   /markets   S&P 500 sector moves (Yahoo) + top 30 crypto (CoinGecko) for the heatmap
 //   /btc       24h of 15-minute BTC candles + 24h stats (Binance)
 //   /fx        KWD exchange rates (open.er-api.com) + gold and silver (Yahoo)
-//   /agenda    calendar events + reminders (Tickerbar Helper) + tasks.md
-//   /music     Spotify / Music now playing (Tickerbar Helper) + cover art (iTunes)
+//   /agenda    calendar events + reminders (menu bar app) + tasks.md
+//   /music     Spotify / Music now playing (menu bar app) + cover art (iTunes)
 //   /flights   aircraft near Kuwait airport (adsb.lol, adsb.fi fallback)
 
 import (
-	"encoding/json"
 	"fmt"
 	"log"
 	"net/http"
@@ -234,14 +233,9 @@ func refreshFX() error {
 
 // ---------- calendar, reminders, tasks ----------
 
-func helperFile(name string) map[string]any {
-	var m map[string]any
-	data, err := os.ReadFile(filepath.Join(baseDir(), ".helper", name))
-	if err != nil || json.Unmarshal(data, &m) != nil {
-		return nil
-	}
-	return m
-}
+// Calendar, reminders and now playing come from the menu bar app (EventKit / AppleScript in
+// app_darwin.m), which fills these caches. Run as a plain server, they stay empty.
+var agendaC, musicC cached
 
 // tasks.md: "- [ ] task" lines are open tasks ("- [x]" done ones are skipped)
 func localTasks() []map[string]any {
@@ -324,24 +318,24 @@ func panelHandlers(mux *http.ServeMux) {
 	serveCached("/fx", &fxC)
 
 	mux.HandleFunc("/agenda", func(w http.ResponseWriter, r *http.Request) {
-		ev := helperFile("events.json")
+		v, _ := agendaC.get()
+		ev, _ := v.(map[string]any)
 		if ev == nil {
 			ev = map[string]any{"calendar_access": "unknown", "reminders_access": "unknown", "events": []any{}, "reminders": []any{}}
 		}
-		ev["tasks"] = localTasks()
-		writeJSON(w, ev)
+		out := map[string]any{}
+		for k, x := range ev {
+			out[k] = x
+		}
+		out["tasks"] = localTasks()
+		writeJSON(w, out)
 	})
 
 	mux.HandleFunc("/music", func(w http.ResponseWriter, r *http.Request) {
-		m := helperFile("music.json")
-		if m == nil {
+		v, at := musicC.get()
+		m, _ := v.(map[string]any)
+		if m == nil || time.Since(at) > 15*time.Second {
 			m = map[string]any{"playing": false}
-		}
-		// stale file means the helper isn't running
-		if u, _ := m["updated"].(string); u != "" {
-			if t, err := time.Parse(time.RFC3339, u); err == nil && time.Since(t) > 15*time.Second {
-				m = map[string]any{"playing": false}
-			}
 		}
 		if p, _ := m["playing"].(bool); p {
 			if art, _ := m["art"].(string); art == "" {

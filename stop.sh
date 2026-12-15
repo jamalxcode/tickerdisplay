@@ -1,7 +1,3 @@
 #!/bin/zsh
-# Close the ticker bar window and stop its server and helper app.
-DIR="${0:A:h}"
-pkill -f "user-data-dir=$HOME/.tickerbar-brave-profile"
-pkill -f "$DIR/tickerbar serve"
-pkill -f "Tickerbar Helper.app/Contents/MacOS"
-echo "Ticker bar stopped"
+# Quit Tickerbar (same as Quit in its menu). Start it again from Applications or with: open -a Tickerbar
+pkill -f "Tickerbar.app/Contents/MacOS/Tickerbar$" && echo "Tickerbar stopped" || echo "Tickerbar wasn't running"

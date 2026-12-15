@@ -1,0 +1,290 @@
+// AppKit / WebKit / EventKit side of Tickerbar.app. Kept deliberately small: the menu's contents,
+// settings and all decisions live in Go (app.go); this file only does what needs Objective-C.
+#import <Cocoa/Cocoa.h>
+#import <WebKit/WebKit.h>
+#import <EventKit/EventKit.h>
+#include "app.h"
+
+extern void goMenuClicked(char *ident);
+extern int goMenuState(char *ident);   // -1 no checkmark, 0 off, 1 on
+extern void goScreensChanged(void);
+extern void goDidWake(void);
+
+static void onMain(dispatch_block_t b) {
+    if ([NSThread isMainThread]) b(); else dispatch_sync(dispatch_get_main_queue(), b);
+}
+static NSString *str(const char *s) { return s ? [NSString stringWithUTF8String:s] : @""; }
+static char *cjson(id obj) {
+    NSData *d = [NSJSONSerialization dataWithJSONObject:obj options:0 error:nil];
+    if (!d) return strdup("null");
+    char *out = malloc(d.length + 1);
+    memcpy(out, d.bytes, d.length); out[d.length] = 0;
+    return out;
+}
+
+// ---------------- menu bar ----------------
+
+@interface TBDelegate : NSObject <NSMenuDelegate, WKNavigationDelegate>
+@end
+
+static NSStatusItem *statusItem;
+static NSMenu *rootMenu;
+static NSMutableDictionary<NSString *, NSMenuItem *> *items;
+static TBDelegate *delegate;
+static NSWindow *barWindow;
+static WKWebView *webView;
+
+@implementation TBDelegate
+- (void)clicked:(NSMenuItem *)item { goMenuClicked((char *)[item.representedObject UTF8String]); }
+- (void)menuNeedsUpdate:(NSMenu *)menu {
+    for (NSMenuItem *it in menu.itemArray) {
+        if (![it.representedObject isKindOfClass:NSString.class]) continue;
+        int s = goMenuState((char *)[it.representedObject UTF8String]);
+        if (s >= 0) it.state = s ? NSControlStateValueOn : NSControlStateValueOff;
+    }
+}
+- (void)screensChanged:(NSNotification *)n { goScreensChanged(); }
+- (void)woke:(NSNotification *)n { goDidWake(); }
+// the web view's process can be killed under memory pressure: bring the page back
+- (void)webViewWebContentProcessDidTerminate:(WKWebView *)wv { [wv reload]; }
+@end
+
+void tbInit(const void *png, int len, double w, double h) {
+    [NSApplication sharedApplication];
+    [NSApp setActivationPolicy:NSApplicationActivationPolicyAccessory];   // menu bar only, no Dock icon
+    delegate = [TBDelegate new];
+    items = [NSMutableDictionary new];
+    statusItem = [[NSStatusBar systemStatusBar] statusItemWithLength:NSVariableStatusItemLength];
+    NSImage *img = [[NSImage alloc] initWithData:[NSData dataWithBytes:png length:len]];
+    img.size = NSMakeSize(w, h);
+    img.template = YES;
+    statusItem.button.image = img;
+    statusItem.button.toolTip = @"Tickerbar";
+    rootMenu = [NSMenu new];
+    rootMenu.delegate = delegate;
+    rootMenu.autoenablesItems = NO;
+    statusItem.menu = rootMenu;
+    [[NSNotificationCenter defaultCenter] addObserver:delegate selector:@selector(screensChanged:)
+        name:NSApplicationDidChangeScreenParametersNotification object:nil];
+    NSNotificationCenter *ws = [[NSWorkspace sharedWorkspace] notificationCenter];
+    [ws addObserver:delegate selector:@selector(woke:) name:NSWorkspaceScreensDidWakeNotification object:nil];
+    [ws addObserver:delegate selector:@selector(woke:) name:NSWorkspaceDidWakeNotification object:nil];
+}
+
+void tbRun(void) { [NSApp run]; }
+void tbQuit(void) { dispatch_async(dispatch_get_main_queue(), ^{ [NSApp terminate:nil]; }); }
+
+void tbMenuAdd(const char *parent, const char *ident, const char *title, int kind) {
+    NSString *p = str(parent), *i = str(ident), *t = str(title);
+    onMain(^{
+        NSMenu *m = p.length ? items[p].submenu : rootMenu;
+        if (!m) return;
+        if (kind == 2) { [m addItem:[NSMenuItem separatorItem]]; return; }
+        NSMenuItem *it = [[NSMenuItem alloc] initWithTitle:t action:(kind <= 1 ? @selector(clicked:) : nil) keyEquivalent:@""];
+        it.target = delegate;
+        it.representedObject = i;
+        if (kind == 3) {
+            NSMenu *sub = [NSMenu new];
+            sub.delegate = delegate;
+            sub.autoenablesItems = NO;
+            it.submenu = sub;
+        }
+        if (kind == 4) it.enabled = NO;
+        [m addItem:it];
+        if (i.length) items[i] = it;
+    });
+}
+
+void tbMenuClear(const char *parent) {
+    NSString *p = str(parent);
+    onMain(^{ [items[p].submenu removeAllItems]; });
+}
+
+void tbMenuSet(const char *ident, const char *title, int enabled) {
+    NSString *i = str(ident), *t = str(title);
+    onMain(^{
+        NSMenuItem *it = items[i];
+        if (t.length) it.title = t;
+        it.enabled = enabled != 0;
+    });
+}
+
+// ---------------- the bar window ----------------
+
+char *tbScreens(void) {
+    __block char *out = NULL;
+    onMain(^{
+        NSMutableArray *a = [NSMutableArray new];
+        NSScreen *mainScreen = NSScreen.screens.firstObject;
+        for (NSScreen *s in NSScreen.screens)
+            [a addObject:@{ @"name": s.localizedName, @"main": @(s == mainScreen),
+                            @"w": @(s.frame.size.width), @"h": @(s.frame.size.height) }];
+        out = cjson(a);
+    });
+    return out;
+}
+
+void tbShowBar(const char *url, const char *screen) {
+    NSString *u = str(url), *name = str(screen);
+    dispatch_async(dispatch_get_main_queue(), ^{
+        NSScreen *target = nil;
+        for (NSScreen *s in NSScreen.screens) if ([s.localizedName isEqualToString:name]) target = s;
+        if (!target) { [barWindow orderOut:nil]; return; }
+        if (!barWindow) {
+            barWindow = [[NSWindow alloc] initWithContentRect:target.frame styleMask:NSWindowStyleMaskBorderless
+                                                      backing:NSBackingStoreBuffered defer:NO screen:target];
+            barWindow.releasedWhenClosed = NO;
+            barWindow.backgroundColor = NSColor.blackColor;
+            barWindow.hasShadow = NO;
+            barWindow.ignoresMouseEvents = YES;
+            // above that screen's menu bar, on every Space, never part of window cycling
+            barWindow.level = NSMainMenuWindowLevel + 2;
+            barWindow.collectionBehavior = NSWindowCollectionBehaviorCanJoinAllSpaces | NSWindowCollectionBehaviorStationary |
+                                           NSWindowCollectionBehaviorIgnoresCycle | NSWindowCollectionBehaviorFullScreenAuxiliary;
+            WKWebViewConfiguration *cfg = [WKWebViewConfiguration new];
+            cfg.mediaTypesRequiringUserActionForPlayback = WKAudiovisualMediaTypeNone;
+            webView = [[WKWebView alloc] initWithFrame:NSMakeRect(0, 0, target.frame.size.width, target.frame.size.height) configuration:cfg];
+            webView.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
+            webView.navigationDelegate = delegate;
+            [webView setValue:@NO forKey:@"drawsBackground"];
+            barWindow.contentView = webView;
+            [webView loadRequest:[NSURLRequest requestWithURL:[NSURL URLWithString:u]]];
+        }
+        [barWindow setFrame:target.frame display:YES];
+        [barWindow orderFrontRegardless];
+    });
+}
+
+void tbHideBar(void) { dispatch_async(dispatch_get_main_queue(), ^{ [barWindow orderOut:nil]; }); }
+void tbReload(void) { dispatch_async(dispatch_get_main_queue(), ^{ [webView reloadFromOrigin]; }); }
+void tbLoad(const char *url) {
+    NSString *u = str(url);
+    dispatch_async(dispatch_get_main_queue(), ^{ [webView loadRequest:[NSURLRequest requestWithURL:[NSURL URLWithString:u]]]; });
+}
+
+// ---------------- dialogs ----------------
+
+void tbAlert(const char *title, const char *msg) {
+    NSString *t = str(title), *m = str(msg);
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [NSApp activateIgnoringOtherApps:YES];
+        NSAlert *a = [NSAlert new];
+        a.messageText = t; a.informativeText = m;
+        [a runModal];
+    });
+}
+
+int tbConfirm(const char *title, const char *msg, const char *ok, const char *cancel) {
+    NSString *t = str(title), *m = str(msg), *o = str(ok), *c = str(cancel);
+    __block int result = 0;
+    onMain(^{
+        [NSApp activateIgnoringOtherApps:YES];
+        NSAlert *a = [NSAlert new];
+        a.messageText = t; a.informativeText = m;
+        [a addButtonWithTitle:o]; [a addButtonWithTitle:c];
+        result = [a runModal] == NSAlertFirstButtonReturn;
+    });
+    return result;
+}
+
+void tbOpen(const char *pathOrURL) {
+    NSString *s = str(pathOrURL);
+    dispatch_async(dispatch_get_main_queue(), ^{
+        NSURL *u = [s hasPrefix:@"/"] ? [NSURL fileURLWithPath:s] : [NSURL URLWithString:s];
+        [[NSWorkspace sharedWorkspace] openURL:u];
+    });
+}
+
+// ---------------- calendar + reminders ----------------
+
+static EKEventStore *store;
+
+static NSString *ekAccess(EKEntityType t) {
+    switch ([EKEventStore authorizationStatusForEntityType:t]) {
+        case EKAuthorizationStatusFullAccess: return @"granted";
+        case EKAuthorizationStatusNotDetermined: return @"unknown";
+        default: return @"denied";
+    }
+}
+
+static NSString *hex(CGColorRef c) {
+    if (!c) return @"#2f7bff";
+    NSColor *n = [[NSColor colorWithCGColor:c] colorUsingColorSpace:NSColorSpace.sRGBColorSpace];
+    return [NSString stringWithFormat:@"#%02x%02x%02x", (int)(n.redComponent * 255), (int)(n.greenComponent * 255), (int)(n.blueComponent * 255)];
+}
+
+void tbRequestEventKit(void) {
+    if (!store) store = [EKEventStore new];
+    [store requestFullAccessToEventsWithCompletion:^(BOOL g, NSError *e) {
+        [store requestFullAccessToRemindersWithCompletion:^(BOOL g2, NSError *e2) {}];
+    }];
+}
+
+char *tbAgendaJSON(void) {
+    if (!store) store = [EKEventStore new];
+    NSString *cal = ekAccess(EKEntityTypeEvent), *rem = ekAccess(EKEntityTypeReminder);
+    NSISO8601DateFormatter *iso = [NSISO8601DateFormatter new];
+    NSMutableArray *events = [NSMutableArray new], *reminders = [NSMutableArray new];
+    if ([cal isEqualToString:@"granted"]) {
+        NSDate *start = [[NSCalendar currentCalendar] startOfDayForDate:[NSDate date]];
+        NSPredicate *p = [store predicateForEventsWithStartDate:start endDate:[start dateByAddingTimeInterval:3 * 86400] calendars:nil];
+        for (EKEvent *e in [store eventsMatchingPredicate:p]) {
+            if (e.status == EKEventStatusCanceled) continue;
+            BOOL declined = NO;
+            for (EKParticipant *a in e.attendees) if (a.isCurrentUser && a.participantStatus == EKParticipantStatusDeclined) declined = YES;
+            if (declined) continue;
+            [events addObject:@{ @"title": e.title ?: @"(no title)", @"start": [iso stringFromDate:e.startDate],
+                                 @"end": [iso stringFromDate:e.endDate], @"all_day": @(e.allDay),
+                                 @"calendar": e.calendar.title ?: @"", @"color": hex(e.calendar.CGColor), @"location": e.location ?: @"" }];
+        }
+    }
+    if ([rem isEqualToString:@"granted"]) {
+        dispatch_semaphore_t done = dispatch_semaphore_create(0);
+        [store fetchRemindersMatchingPredicate:[store predicateForIncompleteRemindersWithDueDateStarting:nil ending:nil calendars:nil]
+                                    completion:^(NSArray<EKReminder *> *rs) {
+            for (EKReminder *r in rs) {
+                NSMutableDictionary *d = [@{ @"title": r.title ?: @"", @"list": r.calendar.title ?: @"",
+                                             @"color": hex(r.calendar.CGColor), @"priority": @(r.priority) } mutableCopy];
+                if (r.dueDateComponents) {
+                    NSDate *due = [[NSCalendar currentCalendar] dateFromComponents:r.dueDateComponents];
+                    if (due) { d[@"due"] = [iso stringFromDate:due]; d[@"due_has_time"] = @(r.dueDateComponents.hour != NSDateComponentUndefined); }
+                }
+                [reminders addObject:d];
+            }
+            dispatch_semaphore_signal(done);
+        }];
+        dispatch_semaphore_wait(done, dispatch_time(DISPATCH_TIME_NOW, 10 * NSEC_PER_SEC));
+    }
+    return cjson(@{ @"calendar_access": cal, @"reminders_access": rem, @"events": events, @"reminders": reminders });
+}
+
+// ---------------- now playing ----------------
+
+static NSDictionary *ask(NSString *app, NSString *art) {
+    NSString *src = [NSString stringWithFormat:
+        @"tell application \"%@\"\n"
+         "  if player state is not playing then return \"\"\n"
+         "  set t to current track\n"
+         "  set d to duration of t\n"
+         "  if d > 10000 then set d to d / 1000\n"
+         "  return (name of t) & tab & (artist of t) & tab & (album of t) & tab & (player position as string) & tab & (d as string) & tab & %@\n"
+         "end tell", app, art];
+    NSDictionary *err = nil;
+    NSString *out = [[[NSAppleScript alloc] initWithSource:src] executeAndReturnError:&err].stringValue;
+    NSArray *f = [out componentsSeparatedByString:@"\t"];
+    if (out.length == 0 || f.count < 6) return nil;
+    double (^num)(NSString *) = ^(NSString *s) { return [[s stringByReplacingOccurrencesOfString:@"," withString:@"."] doubleValue]; };
+    return @{ @"playing": @YES, @"player": app, @"title": f[0], @"artist": f[1], @"album": f[2],
+              @"position": @(num(f[3])), @"duration": @(num(f[4])), @"art": f[5] };
+}
+
+char *tbMusicJSON(void) {
+    __block NSDictionary *m = nil;
+    onMain(^{   // NSAppleScript belongs on the main thread
+        if ([NSRunningApplication runningApplicationsWithBundleIdentifier:@"com.spotify.client"].count)
+            m = ask(@"Spotify", @"(artwork url of t)");
+        if (!m && [NSRunningApplication runningApplicationsWithBundleIdentifier:@"com.apple.Music"].count)
+            m = ask(@"Music", @"\"\"");
+    });
+    return cjson(m ?: @{ @"playing": @NO });
+}
