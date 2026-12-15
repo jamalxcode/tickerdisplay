@@ -6,7 +6,7 @@ A CNBC-style scrolling market and news ticker for a slim 1920×480 bar display o
 - **Three price rows** (TradingView Ticker Tape widgets): markets & FX, top 6 crypto, top 30 commodities
 - **Rotating middle panels** (the space of the price rows, switched on a timer with a progress line):
   - **Markets:** the three price rows below
-  - **Today:** weather, feels-like, wind, UV, sunrise/sunset, air quality and dust alert (Open-Meteo), the next 16 hours, and prayer times with a live countdown and the Hijri date (Aladhan)
+  - **Today:** weather, feels-like, wind, UV, sunrise/sunset, air quality and dust alert (Open-Meteo), the next 14 hours, and prayer times with a live countdown and the Hijri date (Aladhan)
   - **System:** live Mac CPU, memory and network with sparklines, disk free, battery, uptime and the busiest apps
 - **News crawl:** 28 RSS sources, prioritised by region — Kuwait → neighbours (Saudi Arabia, Iraq) → Arab world → Iran → wider region → general — with coloured region badges and English + Arabic keyword matching
 

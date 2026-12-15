@@ -402,21 +402,21 @@ async function main() {
       air = `<div class="air" style="background:${col}">AIR ${a.us_aqi} · ${txt}${a.dust >= 50 ? ` · 🌪️ DUST ${Math.round(a.dust)} µg/m³` : ''}</div>`;
     }
     document.getElementById('wx').innerHTML = `
-      <div class="cap">${esc(loc.name || 'Weather')} · now</div>
+      <div class="cap">${esc(loc.name || 'Weather')} · now · 🌅 ${d.sunrise[0].slice(11)} · 🌇 ${d.sunset[0].slice(11)}</div>
       <div class="wx-top">
         <span class="wx-ico">${w.icon}</span><span class="wx-temp">${Math.round(c.temperature_2m)}°</span>
         <div class="wx-side">
           <div class="wx-cond">${w.text}</div>
           <div class="wx-line">Feels <b>${Math.round(c.apparent_temperature)}°</b> · Humidity <b>${c.relative_humidity_2m}%</b></div>
           <div class="wx-line">Wind <b>${Math.round(c.wind_speed_10m)} km/h ${compass(c.wind_direction_10m)}</b> · UV <b>${Math.round(d.uv_index_max[0])}</b></div>
-          <div class="wx-line">High <b>${Math.round(d.temperature_2m_max[0])}°</b> · Low <b>${Math.round(d.temperature_2m_min[0])}°</b> · 🌅 <b>${d.sunrise[0].slice(11)}</b> 🌇 <b>${d.sunset[0].slice(11)}</b></div>
+          <div class="wx-line">High <b>${Math.round(d.temperature_2m_max[0])}°</b> · Low <b>${Math.round(d.temperature_2m_min[0])}°</b></div>
         </div>
       </div>${air}`;
-    // every 2 hours from the next hour, 8 slots
+    // every 2 hours from the next hour, 7 slots
     const n = nowIn(f.timezone || loc.tz), key = `${n.year}-${n.month}-${n.day}T${n.hour}:00`;
     const h = f.hourly, start = Math.max(0, h.time.indexOf(key)) + 1;
     let cells = '';
-    for (let i = start; i < h.time.length && i < start + 16; i += 2) {
+    for (let i = start; i < h.time.length && i < start + 14; i += 2) {
       const ww = wmo(h.weather_code[i], h.is_day[i]), pp = h.precipitation_probability[i];
       cells += `<div class="hr"><span class="h">${h.time[i].slice(11)}</span><span class="i">${ww.icon}</span>
         <span class="t">${Math.round(h.temperature_2m[i])}°</span><span class="p">${pp >= 10 ? '💧' + pp + '%' : ''}</span></div>`;
@@ -438,7 +438,7 @@ async function main() {
     if (!box.dataset.day || box.dataset.day !== todayStr || box.dataset.next !== String(nextIdx)) {
       box.dataset.day = todayStr; box.dataset.next = nextIdx;
       box.innerHTML = `
-        <div class="cap">Prayer times <span class="ar">${hj.day} ${hj.month.ar} ${hj.year}</span> · ${hj.day} ${hj.month.en} ${hj.year} AH</div>
+        <div class="cap">Prayer times <bdi class="ar" dir="rtl">${hj.day} ${hj.month.ar} ${hj.year}</bdi> · ${hj.day} ${hj.month.en} ${hj.year} AH</div>
         <div class="pr-next"><span class="n">${nextName[0] === 'Sunrise' ? 'Sunrise' : nextName[0]}<span class="ar">${nextName[1]}</span></span>
           <span class="cd" id="pr-cd"></span></div>
         <div class="pr-times">${PRAYERS.map(([k, ar], i) => `<div class="pt ${i === nextIdx ? 'next' : (nextIdx < 0 || i < nextIdx) ? 'past' : ''}">
