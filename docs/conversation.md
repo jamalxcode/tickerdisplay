@@ -1,0 +1,71 @@
+# How this version was built — conversation log
+
+A summary of the design-and-build conversation of **15 December 2026** (with Claude Code), in order: what was
+asked, what was decided, and what was done. The idea lists themselves are in [design-notes.md](design-notes.md).
+
+## 1. "I got a second display — what can it show?"
+
+- **Asked:** the new USB-C bar display (LC0801-21) should show useful things, like this ticker. Ten ideas, please.
+- **Proposed:** calendar strip, Mac system monitor, prayer times + weather, portfolio P&L, GitHub dashboard,
+  now playing, focus timer, Claude Code session monitor, smart-home status, and a rotating/ambient mode.
+  Recommendation: build the rotation first so every idea becomes "one more panel".
+
+## 2. "Let's do the ticker from the repo and add to it"
+
+- Cloned the repo, read it, and worked on a branch (`feature/rotating-panels`).
+- **Found:** macOS had the panel in **portrait** (480×1920), while the ticker expects a 1920×480 landscape bar.
+- **Built:** a rotation in the middle of the bar (markets → Today → Your Mac) with a progress line; a `/info` endpoint
+  (Open-Meteo weather + air quality, Aladhan prayer times — Kuwait method) and a `/system` endpoint (CPU, memory,
+  network, disk, battery, busiest apps).
+- **Today panel** checked at full size: sunrise/sunset moved to the header (it ran into the next column), seven hour
+  slots instead of eight, and the Hijri date fixed to read right-to-left (`<bdi dir="rtl">`).
+
+## 3. "Rotate & launch", then "install"
+
+- Rotated the panel 90° with `displayplacer` (macOS remembers it) and launched the bar.
+- **Fixed on first launch:** Brave's analytics notice covered the top 56 px — the launcher's preference fix can't run
+  before Brave has created the profile, so a second launch was needed. Now documented.
+- Installed the login / weekly / watchdog jobs. Found that the jobs run with a minimal `PATH`, so system tools are now
+  called by absolute path.
+
+## 4. "Ten ideas for moving between displays"
+
+- **Proposed:** split-flap, newsroom wipe, rows peeling away, vertical roll, push, glitch cut, iris zoom, count-up build,
+  breaking-news takeover, full-bar hero takeover.
+- **Decided:** newsroom wipe as the default, count-up on every reveal, split-flap only at the top of the hour,
+  breaking takeovers for events that matter — one house style, configurable in `config.json`.
+
+## 5. "Fifteen displays to add" → chose 1, 2, 4, 6, 9, 10, 11, 15
+
+- **Chosen:** market heatmap, BTC chart, currency board, calendar, tasks, world clocks, flights, now playing.
+- **Data sources checked first** (all free, no keys): Yahoo Finance and CoinGecko work; OpenSky had **no aircraft over
+  Kuwait**, but adsb.lol / adsb.fi did — so flights became a **live radar** around KWI rather than a timetable
+  (which would need a paid API).
+- **Permissions:** calendar, reminders and music need macOS permission, so a small **Tickerbar Helper** app was built
+  to own those prompts (instead of a shell). Calendar and Reminders were granted on the MacBook.
+- **Restructured** the page: `stage.js` (rotation, transitions, takeovers) + one file per display in `panels/`.
+- **Checked on the real bar** by capturing frames: the air-quality takeover (AQI 161, dust), markets → Today → Bitcoin,
+  the red wipe revealing the heatmap, and the split-flap spelling "TODAY". Fixed along the way: tokenized funds and
+  stablecoins in the crypto heatmap, cramped world-clock cards, a clipped flights row, the pop-in replaying after the
+  wipe, and an email address showing as a calendar name.
+
+## 6. Side questions
+
+- **"Is it an app or shell scripts?"** — Neither alone: a Go server, a web page in Brave kiosk mode, shell scripts +
+  launchd jobs, and now the Swift helper. A single menu-bar app is a possible next step.
+- **"It runs on a Mac mini — how do I update it?"** — Through GitHub: added `update.sh` (pull, rebuild, re-install jobs,
+  relaunch). The first time on the mini needs `config.json` set aside first (the weekly refresh edits it), then
+  `git pull` and `./update.sh`; after that `update.sh` handles that file itself.
+
+## 7. "Push & merge", then "update the repo with docs"
+
+- Pushed the branch and merged it into `main` ([#1](https://github.com/jamalxcode/tickerdisplay/pull/1)); ran the update
+  path on the MacBook exactly as the mini will.
+- Added this log, an [upgrade guide](upgrading.md) and a [changelog](../CHANGELOG.md).
+
+## Still open
+
+- Now playing hasn't been seen with music playing yet (the first play will trigger the Automation permission prompt).
+- The breaking triggers for news, BTC, prayer and meetings are built but hadn't fired yet at the time of writing;
+  `?breaking=test` shows what one looks like.
+- Parked ideas are listed at the end of [design-notes.md](design-notes.md#ideas-parked-for-later).
