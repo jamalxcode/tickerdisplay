@@ -43,6 +43,7 @@ func serve() error {
 	go refresher()
 	mux := http.NewServeMux()
 	infoHandlers(mux)
+	panelHandlers(mux)
 	mux.HandleFunc("/news", func(w http.ResponseWriter, r *http.Request) {
 		news.RLock()
 		items := news.items

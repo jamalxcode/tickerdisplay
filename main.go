@@ -24,6 +24,37 @@ type Config struct {
 	NewsGeneralMax  int        `json:"news_general_max"`
 	Location        *Location  `json:"location,omitempty"`
 	Modes           []Mode     `json:"modes,omitempty"`
+	Transition      string     `json:"transition,omitempty"`  // wipe | flap | push | roll | fade
+	HourlyFlap      *bool      `json:"hourly_flap,omitempty"` // split-flap on the first switch of each hour
+	Breaking        *Breaking  `json:"breaking,omitempty"`
+	WorldClocks     []WorldClk `json:"world_clocks,omitempty"`
+	Flights         *Flights   `json:"flights,omitempty"`
+}
+
+// Breaking sets when the breaking takeover interrupts the rotation (0 turns a trigger off).
+type Breaking struct {
+	Seconds        int     `json:"seconds"`         // how long a takeover stays up
+	NewsRegion     string  `json:"news_region"`     // news tier that counts as breaking
+	NewsMinutes    int     `json:"news_minutes"`    // ...when a headline is newer than this
+	BTCMovePct     float64 `json:"btc_move_pct"`    // BTC move within an hour
+	PrayerMinutes  int     `json:"prayer_minutes"`  // warning before each prayer
+	AQI            int     `json:"aqi"`             // air quality alert level (US AQI)
+	MeetingMinutes int     `json:"meeting_minutes"` // warning before each calendar event
+}
+
+type WorldClk struct {
+	Name string  `json:"name"`
+	TZ   string  `json:"tz"`
+	Lat  float64 `json:"lat"`
+	Lon  float64 `json:"lon"`
+}
+
+// Flights is the centre and radius of the airspace radar.
+type Flights struct {
+	Name    string  `json:"name"`
+	Lat     float64 `json:"lat"`
+	Lon     float64 `json:"lon"`
+	RangeNM int     `json:"range_nm"`
 }
 
 // Location drives the weather, air quality and prayer times panel.

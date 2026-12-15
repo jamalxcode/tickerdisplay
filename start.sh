@@ -18,6 +18,12 @@ if ! curl -s -o /dev/null "http://localhost:$PORT/config.json"; then
   for i in {1..20}; do curl -s -o /dev/null "http://localhost:$PORT/config.json" && break; sleep 0.25; done
 fi
 
+# 2b. the helper app (calendar, reminders, now playing): rebuild if its code changed, keep it running
+if [[ -x /usr/bin/swiftc ]]; then
+  if [[ -n "$("$DIR/helper/build.sh")" ]]; then pkill -f "Tickerbar Helper.app/Contents/MacOS"; sleep 1; fi
+  pgrep -qf "Tickerbar Helper.app/Contents/MacOS" || open -g "$DIR/helper/build/Tickerbar Helper.app"
+fi
+
 # 3. find the bar display's position (converted to top-left screen coordinates)
 #    (at login the display can take a moment to appear, so keep trying for ~90s)
 for attempt in {1..45}; do

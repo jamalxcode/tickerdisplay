@@ -71,68 +71,9 @@
   .item .new { font: 700 21px/1 Inter; letter-spacing: .06em; background: var(--red); color: #fff; padding: 6px 8px; border-radius: 3px; }
   .item .age { font: 500 24px/1 Inter; color: var(--muted); }
   .item::after { content: "■"; color: var(--accent); font-size: 18px; margin-left: 42px; }
-  /* ---- rotating middle: markets / today / system ---- */
-  .stage { position: relative; flex: none; overflow: hidden; }
-  .slide { position: absolute; inset: 0; opacity: 0; visibility: hidden; transition: opacity .7s, visibility 0s .7s; }
-  .slide.on { opacity: 1; visibility: visible; transition: opacity .7s; }
-  .progress { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: var(--accent); opacity: .7; z-index: 2; }
-  .panels { height: 100%; display: flex; background: var(--panel); border-bottom: 1px solid var(--line); }
-  .panels > section { position: relative; display: flex; flex-direction: column; justify-content: center;
-    padding: 18px 28px; border-right: 1px solid var(--line); min-width: 0; }
-  .panels > section:last-child { border-right: 0; }
-  .cap { font: 700 21px/1 'Barlow Condensed'; letter-spacing: .12em; color: var(--muted); text-transform: uppercase;
-    display: flex; align-items: center; gap: 12px; }
-  .cap .ar { font: 500 20px/1 'Noto Kufi Arabic'; letter-spacing: 0; }
-  .loading { color: var(--muted); font: 600 34px 'Barlow Condensed'; }
-
-  /* today: weather */
-  .wx { width: 660px; flex: none; }
-  .wx-top { display: flex; align-items: center; gap: 22px; margin-top: 10px; }
-  .wx-ico { font-size: 96px; line-height: 1; }
-  .wx-temp { font: 700 120px/.9 'Barlow Condensed'; font-variant-numeric: tabular-nums; }
-  .wx-side { display: flex; flex-direction: column; gap: 10px; }
-  .wx-cond { font: 700 38px/1 'Barlow Condensed'; letter-spacing: .02em; }
-  .wx-line { font: 600 25px/1.15 'Barlow Condensed'; color: #b9c6da; letter-spacing: .03em; white-space: nowrap; }
-  .wx-line b { color: var(--text); font-weight: 700; }
-  .air { margin-top: 14px; display: inline-flex; align-items: center; gap: 12px; align-self: flex-start;
-    font: 700 23px/1 'Barlow Condensed'; letter-spacing: .06em; padding: 8px 12px; border-radius: 4px; color: #fff; }
-  /* today: hourly */
-  .hours { flex: 1; }
-  .hrs { display: flex; justify-content: space-between; margin-top: 16px; }
-  .hr { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 62px; }
-  .hr .h { font: 600 22px/1 'Barlow Condensed'; color: var(--muted); font-variant-numeric: tabular-nums; }
-  .hr .i { font-size: 40px; line-height: 1.1; }
-  .hr .t { font: 700 34px/1 'Barlow Condensed'; font-variant-numeric: tabular-nums; }
-  .hr .p { font: 600 19px/1 'Barlow Condensed'; color: #5aa9ff; min-height: 19px; }
-  /* today: prayer */
-  .prayer { width: 760px; flex: none; }
-  .pr-next { display: flex; align-items: baseline; gap: 16px; margin: 12px 0 18px; white-space: nowrap; }
-  .pr-next .n { font: 700 44px/1 'Barlow Condensed'; color: var(--amber); letter-spacing: .02em; }
-  .pr-next .n .ar { font: 700 34px/1 'Noto Kufi Arabic'; margin-left: 10px; }
-  .pr-next .cd { font: 700 64px/1 'Barlow Condensed'; font-variant-numeric: tabular-nums; margin-left: auto; }
-  .pr-times { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
-  .pt { background: #111a27; border-radius: 4px; padding: 10px 6px 9px; text-align: center; border-top: 3px solid transparent; }
-  .pt .a { font: 500 19px/1.3 'Noto Kufi Arabic'; color: var(--muted); }
-  .pt .e { font: 700 18px/1 'Barlow Condensed'; letter-spacing: .1em; color: var(--muted); margin-top: 2px; }
-  .pt .v { font: 700 34px/1 'Barlow Condensed'; font-variant-numeric: tabular-nums; margin-top: 6px; }
-  .pt.past { opacity: .4; }
-  .pt.next { border-top-color: var(--amber); background: #1d1a10; }
-  .pt.next .v, .pt.next .e { color: var(--amber); }
-
-  /* system */
-  .tile { flex: 1; overflow: hidden; }
-  .tile .big { font: 700 72px/1 'Barlow Condensed'; font-variant-numeric: tabular-nums; margin-top: 8px; white-space: nowrap; }
-  .tile .big small { font-size: 32px; color: var(--muted); margin-left: 6px; }
-  .tile .sub { font: 600 24px/1.2 'Barlow Condensed'; color: #b9c6da; letter-spacing: .03em; margin-top: 6px; white-space: nowrap; }
-  .tile canvas { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 96px; }
-  .bar { height: 12px; background: #1a2332; border-radius: 6px; overflow: hidden; margin-top: 12px; }
-  .bar i { display: block; height: 100%; border-radius: 6px; transition: width .6s; }
-  .procs { flex: 1.25; }
-  .proc { display: flex; justify-content: space-between; gap: 16px; font: 600 27px/1.4 'Barlow Condensed'; }
-  .proc span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .proc b { font-variant-numeric: tabular-nums; color: var(--amber); }
   .empty { color: var(--muted); font: 600 40px 'Barlow Condensed'; padding-left: 24px; }
 </style>
+<link rel="stylesheet" href="panels.css">
 </head>
 <body>
   <div class="status">
@@ -144,24 +85,7 @@
     <div class="date" id="date"></div>
   </div>
   <div class="stage" id="stage">
-    <div class="slide" data-mode="markets" id="rows"></div>
-    <div class="slide" data-mode="today" id="today">
-      <div class="panels">
-        <section class="wx" id="wx"><div class="loading">Loading weather…</div></section>
-        <section class="hours"><div class="cap">Next hours</div><div class="hrs" id="hrs"></div></section>
-        <section class="prayer" id="prayer"><div class="loading">Loading prayer times…</div></section>
-      </div>
-    </div>
-    <div class="slide" data-mode="system" id="system">
-      <div class="panels">
-        <section class="tile" id="t-cpu"><div class="cap">CPU</div><div class="big">—</div><div class="sub"></div><canvas></canvas></section>
-        <section class="tile" id="t-mem"><div class="cap">Memory</div><div class="big">—</div><div class="sub"></div><canvas></canvas></section>
-        <section class="tile" id="t-net"><div class="cap">Network</div><div class="big">—</div><div class="sub"></div><canvas></canvas></section>
-        <section class="tile" id="t-mac"><div class="cap">Disk &amp; battery</div><div class="big">—</div><div class="sub"></div><div class="bar"><i></i></div><div class="sub" id="t-batt"></div></section>
-        <section class="tile procs"><div class="cap">Busiest apps</div><div id="procs" style="margin-top:10px"></div></section>
-      </div>
-    </div>
-    <div class="progress" id="progress"></div>
+    <div class="slide on" data-mode="markets" id="rows"></div>
   </div>
   <div class="news">
     <div class="label">TOP<br>NEWS</div>
@@ -199,6 +123,9 @@ function loadTape(inner, r) {
 
 async function main() {
   const cfg = await (await fetch('config.json', { cache: 'no-store' })).json();
+  // shared with stage.js and panels/*.js
+  window.TB = { cfg, hooks: { news: [], btc: [] },
+    load: src => new Promise((ok, fail) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = fail; document.head.appendChild(s); }) };
   const scale = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--tape-scale'));
 
   // ---------- ticker tape rows ----------
@@ -255,6 +182,7 @@ async function main() {
         clearTimeout(flashTimer); flashTimer = setTimeout(() => px.classList.remove('up', 'down'), 350);
       }
       lastPx = t.p; px.dataset.last = t.p;
+      TB.hooks.btc.forEach(f => f(t.p));
       chg.textContent = `${d >= 0 ? '▲ +' : '▼ −'}${money(Math.abs(d))} (${d >= 0 ? '+' : '−'}${Math.abs(pct).toFixed(2)}%)`;
       chg.style.color = d >= 0 ? 'var(--green)' : 'var(--red)';
     };
@@ -321,6 +249,7 @@ async function main() {
   async function loadNews() {
     try {
       const fresh = await (await fetch('/news', { cache: 'no-store' })).json();
+      TB.hooks.news.forEach(f => f(fresh));
       if (fresh.length) {
         if (!items.length) { items = fresh; next = 0; track.innerHTML = ''; offset = 0; fill(); }
         else pending = fresh;           // priority order restarts after the current cycle ends
@@ -342,162 +271,10 @@ async function main() {
   loadNews(); setInterval(loadNews, 120000);
   requestAnimationFrame(frame);
 
-  // ---------- rotating middle panels ----------
-  // The price rows set the height; "today" and "system" panels take turns in the same
-  // space. Hidden slides stay loaded (just invisible) so the TradingView tapes keep running.
-  const stage = document.getElementById('stage');
-  stage.style.height = Math.round(TAPE_HEIGHT * scale) * cfg.rows.length + 'px';
-  const slides = Object.fromEntries([...stage.querySelectorAll('.slide')].map(el => [el.dataset.mode, el]));
-  const pin = new URLSearchParams(location.search).get('mode');        // ?mode=today to hold one panel
-  let modes = (cfg.modes && cfg.modes.length ? cfg.modes : [{ id: 'markets', seconds: 60 }]).filter(m => slides[m.id]);
-  if (pin && slides[pin]) modes = [{ id: pin, seconds: 0 }];
-  if (!modes.length) modes = [{ id: 'markets', seconds: 0 }];
-  const progress = document.getElementById('progress');
-  let mi = -1, current = null;
-  function show(i) {
-    mi = i % modes.length;
-    const m = modes[mi];
-    current = m.id;
-    Object.entries(slides).forEach(([id, el]) => el.classList.toggle('on', id === m.id));
-    if (m.id === 'today') renderToday();
-    if (m.id === 'system') loadSystem();
-    if (modes.length > 1 && m.seconds > 0) {
-      progress.style.transition = 'none'; progress.style.width = '0';
-      progress.getBoundingClientRect();                        // restart the bar
-      progress.style.transition = `width ${m.seconds}s linear`; progress.style.width = '100%';
-      setTimeout(() => show(mi + 1), m.seconds * 1000);
-    } else progress.style.width = '0';
-  }
-
-  // --- shared helpers
-  const loc = cfg.location || { tz: Intl.DateTimeFormat().resolvedOptions().timeZone };
-  const nowIn = tz => Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: tz, year: 'numeric', month: '2-digit',
-    day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' })
-    .formatToParts(new Date()).map(x => [x.type, x.value]));
-  const WMO = [[0, 'Clear', '☀️', '🌙'], [1, 'Mainly clear', '🌤️', '🌙'], [2, 'Partly cloudy', '⛅', '☁️'], [3, 'Overcast', '☁️', '☁️'],
-    [48, 'Fog', '🌫️', '🌫️'], [57, 'Drizzle', '🌦️', '🌧️'], [67, 'Rain', '🌧️', '🌧️'], [77, 'Snow', '🌨️', '🌨️'],
-    [82, 'Rain showers', '🌦️', '🌧️'], [86, 'Snow showers', '🌨️', '🌨️'], [99, 'Thunderstorm', '⛈️', '⛈️']];
-  const wmo = (code, day = 1) => { const w = WMO.find(([c]) => code <= c) || WMO[3]; return { text: w[1], icon: day ? w[2] : w[3] }; };
-  const compass = d => ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(d / 45) % 8];
-  const AQI = [[50, 'GOOD', '#1f9d55'], [100, 'MODERATE', '#b58a00'], [150, 'UNHEALTHY (SENSITIVE)', '#d9631e'],
-    [200, 'UNHEALTHY', '#c81e3a'], [300, 'VERY UNHEALTHY', '#7b2cbf'], [1e9, 'HAZARDOUS', '#7a1020']];
-  const PRAYERS = [['Fajr', 'الفجر'], ['Sunrise', 'الشروق'], ['Dhuhr', 'الظهر'], ['Asr', 'العصر'], ['Maghrib', 'المغرب'], ['Isha', 'العشاء']];
-  const mins = hhmm => { const [h, m] = hhmm.slice(0, 5).split(':').map(Number); return h * 60 + m; };
-  const hms = s => [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map((v, i) => i ? String(v).padStart(2, '0') : v).join(':');
-
-  // --- today: weather + prayer times
-  let info = null;
-  async function loadInfo() {
-    try { info = await (await fetch('/info', { cache: 'no-store' })).json(); } catch (e) {}
-    if (current === 'today') renderToday();
-  }
-  function renderWeather() {
-    const f = info && info.forecast;
-    if (!f || !f.current) return;
-    const c = f.current, d = f.daily, w = wmo(c.weather_code, c.is_day);
-    const a = info.air && info.air.current;
-    let air = '';
-    if (a && a.us_aqi != null) {
-      const [, txt, col] = AQI.find(([max]) => a.us_aqi <= max);
-      air = `<div class="air" style="background:${col}">AIR ${a.us_aqi} · ${txt}${a.dust >= 50 ? ` · 🌪️ DUST ${Math.round(a.dust)} µg/m³` : ''}</div>`;
-    }
-    document.getElementById('wx').innerHTML = `
-      <div class="cap">${esc(loc.name || 'Weather')} · now · 🌅 ${d.sunrise[0].slice(11)} · 🌇 ${d.sunset[0].slice(11)}</div>
-      <div class="wx-top">
-        <span class="wx-ico">${w.icon}</span><span class="wx-temp">${Math.round(c.temperature_2m)}°</span>
-        <div class="wx-side">
-          <div class="wx-cond">${w.text}</div>
-          <div class="wx-line">Feels <b>${Math.round(c.apparent_temperature)}°</b> · Humidity <b>${c.relative_humidity_2m}%</b></div>
-          <div class="wx-line">Wind <b>${Math.round(c.wind_speed_10m)} km/h ${compass(c.wind_direction_10m)}</b> · UV <b>${Math.round(d.uv_index_max[0])}</b></div>
-          <div class="wx-line">High <b>${Math.round(d.temperature_2m_max[0])}°</b> · Low <b>${Math.round(d.temperature_2m_min[0])}°</b></div>
-        </div>
-      </div>${air}`;
-    // every 2 hours from the next hour, 7 slots
-    const n = nowIn(f.timezone || loc.tz), key = `${n.year}-${n.month}-${n.day}T${n.hour}:00`;
-    const h = f.hourly, start = Math.max(0, h.time.indexOf(key)) + 1;
-    let cells = '';
-    for (let i = start; i < h.time.length && i < start + 14; i += 2) {
-      const ww = wmo(h.weather_code[i], h.is_day[i]), pp = h.precipitation_probability[i];
-      cells += `<div class="hr"><span class="h">${h.time[i].slice(11)}</span><span class="i">${ww.icon}</span>
-        <span class="t">${Math.round(h.temperature_2m[i])}°</span><span class="p">${pp >= 10 ? '💧' + pp + '%' : ''}</span></div>`;
-    }
-    document.getElementById('hrs').innerHTML = cells;
-  }
-  function renderPrayer() {
-    if (!info || !info.prayer) return;
-    const n = nowIn(loc.tz), todayStr = `${n.day}-${n.month}-${n.year}`;
-    // after midnight the server may still hold yesterday for a few minutes: use its "tomorrow"
-    let today = info.prayer, tomorrow = info.prayer_next;
-    if (today.date.gregorian.date !== todayStr && tomorrow && tomorrow.date.gregorian.date === todayStr) [today, tomorrow] = [tomorrow, null];
-    const t = today.timings, now = +n.hour * 3600 + +n.minute * 60 + +n.second;
-    let nextIdx = PRAYERS.findIndex(([k]) => mins(t[k]) * 60 > now), left, nextName;
-    if (nextIdx >= 0) { left = mins(t[PRAYERS[nextIdx][0]]) * 60 - now; nextName = PRAYERS[nextIdx]; }
-    else { left = 86400 - now + mins((tomorrow || today).timings.Fajr) * 60; nextName = PRAYERS[0]; }
-    const hj = today.date.hijri;
-    const box = document.getElementById('prayer');
-    if (!box.dataset.day || box.dataset.day !== todayStr || box.dataset.next !== String(nextIdx)) {
-      box.dataset.day = todayStr; box.dataset.next = nextIdx;
-      box.innerHTML = `
-        <div class="cap">Prayer times <bdi class="ar" dir="rtl">${hj.day} ${hj.month.ar} ${hj.year}</bdi> · ${hj.day} ${hj.month.en} ${hj.year} AH</div>
-        <div class="pr-next"><span class="n">${nextName[0] === 'Sunrise' ? 'Sunrise' : nextName[0]}<span class="ar">${nextName[1]}</span></span>
-          <span class="cd" id="pr-cd"></span></div>
-        <div class="pr-times">${PRAYERS.map(([k, ar], i) => `<div class="pt ${i === nextIdx ? 'next' : (nextIdx < 0 || i < nextIdx) ? 'past' : ''}">
-          <div class="a">${ar}</div><div class="e">${k.toUpperCase()}</div><div class="v">${t[k].slice(0, 5)}</div></div>`).join('')}</div>`;
-    }
-    document.getElementById('pr-cd').textContent = 'in ' + hms(left);
-  }
-  function renderToday() { renderWeather(); renderPrayer(); }
-  setInterval(() => { if (current === 'today') renderPrayer(); }, 1000);
-  loadInfo(); setInterval(loadInfo, 5 * 60 * 1000);
-
-  // --- system: live Mac stats
-  const GB = 1024 ** 3;
-  const rate = b => b >= 1e6 ? (b / 1e6).toFixed(1) + ' MB/s' : (b / 1e3).toFixed(0) + ' KB/s';
-  const dur = s => { const d = Math.floor(s / 86400), h = Math.floor(s / 3600) % 24; return d ? `${d}d ${h}h` : `${h}h ${Math.floor(s / 60) % 60}m`; };
-  const heat = p => p < 60 ? 'var(--green)' : p < 85 ? 'var(--amber)' : 'var(--red)';
-  function spark(canvas, series) {          // series: [[values, colour, max?], ...]
-    const dpr = devicePixelRatio || 1, w = canvas.clientWidth, h = canvas.clientHeight;
-    canvas.width = w * dpr; canvas.height = h * dpr;
-    const g = canvas.getContext('2d'); g.scale(dpr, dpr);
-    const peak = Math.max(1, ...series.flatMap(([v, , max]) => max ? [max] : v));
-    for (const [v, col] of series) {
-      if (v.length < 2) continue;
-      const x = i => w - (v.length - 1 - i) * (w / 99), y = val => h - 4 - (val / peak) * (h - 10);
-      g.beginPath(); v.forEach((val, i) => i ? g.lineTo(x(i), y(val)) : g.moveTo(x(i), y(val)));
-      g.strokeStyle = col; g.lineWidth = 2.5; g.stroke();
-      g.lineTo(x(v.length - 1), h); g.lineTo(x(0), h); g.closePath();
-      g.globalAlpha = .14; g.fillStyle = col; g.fill(); g.globalAlpha = 1;
-    }
-  }
-  const tile = id => { const el = document.getElementById(id); return { big: el.querySelector('.big'), sub: el.querySelector('.sub'), cv: el.querySelector('canvas') }; };
-  async function loadSystem() {
-    let s;
-    try { s = await (await fetch('/system', { cache: 'no-store' })).json(); } catch (e) { return; }
-    if (!s.mem_total) return;
-    const cpu = tile('t-cpu'), mem = tile('t-mem'), net = tile('t-net'), mac = tile('t-mac');
-    cpu.big.innerHTML = `${Math.round(s.cpu)}<small>%</small>`; cpu.big.style.color = heat(s.cpu);
-    cpu.sub.textContent = `Load ${s.load.map(v => v.toFixed(2)).join('  ')} · ${s.cores} cores`;
-    spark(cpu.cv, [[s.hist_cpu, '#2f7bff', 100]]);
-    const mp = s.mem_used / s.mem_total * 100;
-    mem.big.innerHTML = `${(s.mem_used / GB).toFixed(1)}<small>/ ${Math.round(s.mem_total / GB)} GB</small>`; mem.big.style.color = heat(mp);
-    mem.sub.textContent = `${Math.round(mp)}% in use`;
-    spark(mem.cv, [[s.hist_mem, '#a855f7', 100]]);
-    net.big.innerHTML = `<span style="font-size:52px">↓ ${rate(s.net_rx)}</span>`;
-    net.sub.innerHTML = `<span style="color:#f5a524">↑ ${rate(s.net_tx)}</span> · ${esc(s.net_if || 'offline')}`;
-    spark(net.cv, [[s.hist_rx, '#22c55e'], [s.hist_tx, '#f5a524']]);
-    const used = 1 - s.disk_free / s.disk_size;
-    mac.big.innerHTML = `${Math.round(s.disk_free / GB)}<small>GB free</small>`;
-    mac.sub.textContent = `of ${s.disk_size >= 1e12 ? (s.disk_size / 1e12).toFixed(1) + ' TB' : Math.round(s.disk_size / 1e9) + ' GB'} · up ${dur(s.uptime)}`;
-    const bar = document.querySelector('#t-mac .bar i');
-    bar.style.width = (used * 100).toFixed(1) + '%'; bar.style.background = heat(used * 100);
-    document.getElementById('t-batt').textContent = s.battery < 0 ? '🔌 Mains power'
-      : `${s.on_ac ? '🔌' : '🔋'} Battery ${s.battery}% · ${s.charging}`;
-    document.getElementById('procs').innerHTML = (s.top || []).map(p =>
-      `<div class="proc"><span>${esc(p.name)}</span><b>${p.cpu.toFixed(1)}%</b></div>`).join('');
-  }
-  setInterval(() => { if (current === 'system') loadSystem(); }, 2000);
-
-  show(0);
+  // ---------- rotating panels: stage.js runs the rotation, panels/*.js the displays ----------
+  TB.stage = document.getElementById('stage');
+  TB.stage.style.height = Math.round(TAPE_HEIGHT * scale) * cfg.rows.length + 'px';
+  await TB.load('stage.js');
 
   // reload the whole page every 6 hours to keep widgets healthy
   setTimeout(() => location.reload(), 6 * 3600 * 1000);
