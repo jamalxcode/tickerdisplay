@@ -128,6 +128,18 @@
   let idx = 0, current = 'markets', busy = false, nextAt = Infinity, startedAt = 0, pausedAt = 0;
   let lastHour = new Date().getHours();
   TB.current = () => current;
+  // transition styles: one (`transition`) or several (`transitions`), taken in turn or shuffled
+  const styles = (Array.isArray(cfg.transitions) && cfg.transitions.length ? cfg.transitions : [cfg.transition || 'wipe'])
+    .filter(s => TRANSITIONS[s]);
+  if (!styles.length) styles.push('wipe');
+  let styleIdx = -1, lastStyle = '';
+  function nextStyle() {
+    if (cfg.transition_shuffle && styles.length > 1) {
+      let s; do { s = styles[Math.floor(Math.random() * styles.length)]; } while (s === lastStyle);
+      return (lastStyle = s);
+    }
+    return (lastStyle = styles[styleIdx = (styleIdx + 1) % styles.length]);
+  }
 
   async function available(p) {
     if (!p) return false;
@@ -149,7 +161,7 @@
       if (!next) next = panels.markets, idx = 0;
       const from = panels[current], to = next;
       if (to !== from) {
-        let style = forced || cfg.transition || 'wipe';
+        let style = forced || nextStyle();
         const hour = new Date().getHours();
         if (!forced && cfg.hourly_flap !== false && hour !== lastHour) style = 'flap';
         lastHour = hour;

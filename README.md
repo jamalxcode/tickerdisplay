@@ -1,5 +1,7 @@
 # Ticker Display
 
+<img src="docs/icon.png" width="96" align="right" alt="Tickerbar icon">
+
 A CNBC-style information bar for a slim **1920×480** display on macOS: a fixed clock bar on top, a
 news crawl along the bottom, and a middle section that rotates between live market tapes and eleven
 other displays, with newsroom-style transitions and a breaking-news takeover.
@@ -15,6 +17,9 @@ other displays, with newsroom-style transitions and a breaking-news takeover.
 │ TOP NEWS  KUWAIT  The Jerusalem Post  As Iran attacks Kuwait, Iraq looks …   │  news crawl (fixed)
 └──────────────────────────────────────────────────────────────────────────────┘
 ```
+
+It runs as **Tickerbar.app**, a menu bar app written in Go: it shows the bar full-screen on the slim display
+by itself (no browser), and its menu picks the displays, transition, alerts and screen, and installs updates.
 
 **Docs:** [upgrading](docs/upgrading.md) · [changelog](CHANGELOG.md) · [design notes](docs/design-notes.md) — the ideas we
 considered and why things are the way they are · [conversation log](docs/conversation.md) — how this version was built.
@@ -32,13 +37,13 @@ considered and why things are the way they are · [conversation log](docs/conver
 | `markets` | Markets | Three TradingView ticker tapes: markets & FX, top 6 crypto, top 30 commodities | TradingView |
 | `today` | Today | Weather, feels-like, wind, UV, sunrise/sunset, air quality + dust, next 14 hours, prayer times with countdown and Hijri date | Open-Meteo, Aladhan |
 | `btc` | Bitcoin | 24 hours of 15-minute candles with volume, the live price, 24h high/low/volume | Binance |
-| `calendar` | Calendar | The next meeting with a countdown (amber 5 min before, red once it starts), a 12-hour timeline, all-day events. Skipped when nothing is coming up | macOS Calendar (via Tickerbar Helper) |
+| `calendar` | Calendar | The next meeting with a countdown (amber 5 min before, red once it starts), a 12-hour timeline, all-day events. Skipped when nothing is coming up | macOS Calendar |
 | `heatmap` | Heatmap | S&P 500 sectors sized by weight, top 30 crypto sized by market cap, coloured by today's move | Yahoo Finance, CoinGecko |
 | `fx` | Dinar & gold | Gold per gram in KWD (24K/22K/21K/18K), gold and silver in USD, 1 KWD against 14 currencies | open.er-api.com, Yahoo Finance |
 | `clocks` | World clocks | Six analog clocks, each tinted by the sky there right now (day, golden hour, twilight, night) | computed locally |
-| `tasks` | To do | Open Reminders and `tasks.md`, overdue first. Skipped when there are none | macOS Reminders (via Tickerbar Helper), `tasks.md` |
+| `tasks` | To do | Open Reminders and `tasks.md`, overdue first. Skipped when there are none | macOS Reminders, `tasks.md` |
 | `flights` | Airspace | Live radar of aircraft around Kuwait International, with airline, altitude, speed, distance and landing / departing / overflight | adsb.lol (adsb.fi fallback) |
-| `music` | Now playing | Spotify or Apple Music: cover art, title, artist, progress. Only while something is playing | Spotify / Music (via Tickerbar Helper), iTunes cover art |
+| `music` | Now playing | Spotify or Apple Music: cover art, title, artist, progress. Only while something is playing | Spotify / Music, iTunes cover art |
 | `system` | Your Mac | CPU, memory and network with sparklines, disk free, battery, uptime, busiest apps | macOS |
 
 **Transitions** between panels (`transition` in `config.json`):
@@ -62,55 +67,78 @@ Set any of them to `0` to turn it off; `seconds` is how long a takeover stays up
 
 - macOS 14 or later, with the bar display connected and set to **landscape** (see [Setting up the display](#setting-up-the-display))
 - [Go](https://go.dev) 1.27+ — `brew install go`. No third-party Go packages
-- [Brave Browser](https://brave.com) — the bar runs in kiosk mode with its own profile, so your normal browser is untouched
-- Xcode Command Line Tools for the helper app (calendar, reminders, now playing) — `xcode-select --install`.
-  Without them those three panels are simply skipped
+- Xcode Command Line Tools (the app has a little Objective-C for the menu bar and window) — `xcode-select --install`
 
 ## Install on a new Mac
 
 ```bash
 git clone https://github.com/jamalxcode/tickerdisplay.git ~/code/tickerdisplay
 cd ~/code/tickerdisplay
-./start.sh        # builds everything and opens the bar on the display
-./install.sh      # start at login, weekly crypto refresh, watchdog every minute
+./install.sh      # builds Tickerbar.app into /Applications and starts it
 ```
 
-The first time, macOS asks whether **Tickerbar Helper** may use your **Calendars** and **Reminders**,
-and (when music is playing) control **Spotify** / **Music**. Allow them for those panels; you can change this
-later in System Settings → Privacy & Security. Permissions belong to each Mac, so a second Mac asks again.
+The bar icon appears in the menu bar and the ticker opens on the bar display. Tickerbar opens at login by
+itself (untick **Open at Login** in its menu to stop that). The first time, macOS asks whether **Tickerbar** may
+use your **Calendars** and **Reminders**, and (when music is playing) control **Spotify** / **Music**. Allow them
+for those panels; you can change this later in System Settings → Privacy & Security. Each Mac asks once, and
+again after an update that rebuilds the app.
+
+## The menu
+
+| Item | What it does |
+|---|---|
+| **Hide Bar / Show Bar** | Take the ticker off the bar display and put it back |
+| **Reload Bar** | Start the page fresh |
+| **Displays ▸** | Tick the displays that rotate (Markets, Today, Bitcoin, Calendar, Heatmap, Dinar & gold, World clocks, To do, Airspace, Now playing, Your Mac). **Show All** ticks them all again |
+| **Transitions ▸** | Tick one or more of newsroom wipe, split-flap, push, roll and fade; with several ticked they take turns, or pick at random with **Shuffle**. Plus the split-flap on the hour |
+| **Alerts ▸** | Turn each breaking takeover on or off: Kuwait news, Bitcoin moves, prayer times, air quality, meetings. **Show a Test Alert** shows one now |
+| **Show On ▸** | Which display the bar goes on. *Automatic* finds the LC0801 (or the widest screen that isn't the main one) |
+| **Check for Updates… / Install Update (n new)…** | Looks at GitHub (also on its own every 6 hours), lists what's new, and installs it |
+| **Open at Login** | Start Tickerbar when you log in |
+| **Open Project Folder**, **Edit config.json** | For changes the menu doesn't cover |
+
+Your menu choices are kept in `~/Library/Application Support/Tickerbar/settings.json`, apart from `config.json`,
+so updates never clash with them. The app's log is in the same folder (`tickerbar.log`).
 
 ## Updating (e.g. on the Mac mini)
+
+Choose **Install Update** in the Tickerbar menu. It pulls the latest code for the branch you're on, reloads the bar,
+and — when the app's own code changed — rebuilds Tickerbar.app and restarts it. From a terminal it's the same as:
 
 ```bash
 cd ~/code/tickerdisplay && ./update.sh
 ```
 
-`update.sh` pulls the latest code from GitHub for the branch you're on, rebuilds the Go program (and the
-helper app if its code changed), re-registers the login / weekly / watchdog jobs and relaunches the bar.
-The weekly crypto refresh's edits to `config.json` are backed up and redone automatically; other local edits
-stop it. `./update.sh main` switches to another branch first.
+The weekly crypto refresh's edits to `config.json` are backed up and redone automatically; other local edits stop
+the update and are shown in the message. `./update.sh main` switches to another branch first.
 
-**First time on a Mac that has the original ticker** (no `update.sh` yet): `git checkout -- config.json && git switch main && git pull && ./update.sh`
-(the first command undoes the weekly refresh's edit so the pull can go through), then allow Tickerbar Helper's Calendar and Reminders prompts at that Mac. The full checklist — Xcode tools, permissions,
-display rotation, local edits, checking and rolling back — is in **[docs/upgrading.md](docs/upgrading.md)**.
-What changed in each version: **[CHANGELOG.md](CHANGELOG.md)**.
+**First time on a Mac that still runs the Brave version** (start.sh + launchd jobs):
+
+```bash
+cd ~/code/tickerdisplay && git checkout -- config.json && git switch main && git pull && ./install.sh
+```
+
+Tickerbar removes the old login, watchdog and weekly jobs and closes the Brave window the first time it runs.
+The full checklist is in **[docs/upgrading.md](docs/upgrading.md)**; what changed in each version is in **[CHANGELOG.md](CHANGELOG.md)**.
 
 ## Everyday commands
 
+Most things are in the menu. From the project folder:
+
 ```bash
-./start.sh                 # (re)open the bar — rebuilds what changed, restarts the server if needed
-./stop.sh                  # close it
-./update.sh                # pull the latest code and relaunch
-./install.sh               # (re)install the login, weekly and watchdog jobs
-./tickerbar update-lists   # re-rank the top crypto now
+./install.sh               # build Tickerbar.app, install it in /Applications and (re)start it
+./update.sh                # pull the latest code; rebuilds and restarts the app if needed
+./stop.sh                  # quit Tickerbar (open it again from Applications)
+./tickerbar update-lists   # re-rank the top crypto now (the app also does it Sundays at noon)
+./tickerbar serve          # only the server, for working on the page in a normal browser
 ```
 
-`start.sh` finds the bar display by name (`DISPLAY_NAME`, default `LC0801`) and places the window by code — no mouse needed.
-The watchdog (every minute) relaunches the bar if it isn't showing, and reloads it when the display wakes from sleep.
+The app finds the bar display by name (`display_name` in `config.json`, default `LC0801`), moves the bar when
+displays are plugged in or rearranged, and reloads it when the Mac or the display wakes.
 
 ### Testing a panel
 
-Open these in any browser while the server runs:
+Open these in any browser while Tickerbar runs:
 
 - `http://localhost:8787/?mode=heatmap` — hold one panel (any id from the table above)
 - `http://localhost:8787/?transition=flap` — use one transition for every switch
@@ -132,8 +160,9 @@ macOS remembers the rotation for that display.
 
 | Key | What it does |
 |---|---|
-| `modes` | Rotation order: `[{ "id": "today", "seconds": 25 }, …]`. Remove a panel to drop it |
-| `transition`, `hourly_flap` | Transition style and the hourly split-flap |
+| `modes` | Rotation order and time on screen: `[{ "id": "today", "seconds": 25 }, …]`. To hide a panel, untick it in the menu |
+| `display_name` | Part of the bar display's name, for finding it automatically (default `LC0801`) |
+| `transition` / `transitions`, `transition_shuffle`, `hourly_flap` | One transition style, or a list taken in turn (or at random with `transition_shuffle`); the hourly split-flap. Ticking styles in the menu overrides these on that Mac |
 | `breaking` | Takeover triggers (table above) |
 | `location` | `name`, `lat`, `lon`, `tz`, `prayer_method` ([Aladhan method](https://aladhan.com/calculation-methods); 9 = Kuwait) for Today |
 | `world_clocks` | `[{ "name", "tz", "lat", "lon" }]` — up to six cities |
@@ -142,21 +171,23 @@ macOS remembers the rotation for that display.
 | `clocks` | Small clocks in the status bar |
 | `news`, `news_priority`, `news_general_max`, `news_max_age_hours` | RSS sources, region tiers, limits |
 
-The page reads `config.json` when it loads; the watchdog or `./start.sh` picks up changes. Scroll speed of the
+The page reads `config.json` (with your menu choices applied) when it loads: choose **Reload Bar** after editing. Scroll speed of the
 news crawl is `--news-speed` at the top of `index.html`.
 
 **Tasks without Reminders:** create `tasks.md` in this folder with lines like `- [ ] Call the bank`; open items show on the To do panel (it's git-ignored).
 
 ## How it's built
 
-Not a single app — four small pieces:
+One Go program, `tickerbar`, built two ways: as **Tickerbar.app** (run with no arguments it's the menu bar app) and as a
+command-line tool in this folder (`serve`, `update-lists`).
 
 | Piece | Role |
 |---|---|
-| `tickerbar` (Go: `main.go`, `server.go`, `news.go`, `info.go`, `panels.go`, `lists.go`, `brave.go`) | Local server on `127.0.0.1:8787`. Fetches news, weather, prices, flights and Mac stats in the background and serves them to the page as JSON |
-| `index.html`, `stage.js`, `panels/*.js`, `panels.css` | The display: a web page shown full-screen by Brave in kiosk mode. `stage.js` runs the rotation, transitions and takeovers; each panel is one file in `panels/` |
-| `helper/` → `Tickerbar Helper.app` | A tiny Swift background app (no Dock icon). Reads Calendar, Reminders and Spotify/Music — things macOS only lets an app with permission see — and writes them to `.helper/*.json` for the server |
-| `start.sh`, `stop.sh`, `update.sh`, `install.sh`, `watchdog.sh`, `weekly_update.sh`, `launchd/` | Launching, placing the window on the bar, updating, and the macOS login / weekly / watchdog jobs |
+| `app.go`, `settings.go`, `updater.go`, `icon.go` | The menu bar app: menu, your choices, updates, open at login, and the icons (drawn in code after the bar on the desk) |
+| `app_darwin.m`, `app.h` | The small Objective-C part (via cgo): the menu bar item, the full-screen bar window (a WebKit view), Calendar/Reminders (EventKit) and Spotify/Music (AppleScript) |
+| `main.go`, `server.go`, `news.go`, `info.go`, `panels.go`, `lists.go` | The local server on `127.0.0.1:8787`, running inside the app. Fetches news, weather, prices, flights and Mac stats in the background and serves them to the page as JSON |
+| `index.html`, `stage.js`, `panels/*.js`, `panels.css` | The display: a web page. `stage.js` runs the rotation, transitions and takeovers; each panel is one file in `panels/`. The app serves these live from this folder, so page changes need only **Reload Bar** |
+| `build-app.sh`, `install.sh`, `update.sh`, `stop.sh` | Build and install the app (rebuilt only when its code changes), update from GitHub, quit |
 
 Server endpoints: `/news`, `/info` (weather, air, prayer), `/system`, `/markets`, `/btc`, `/fx`, `/agenda` (calendar,
 reminders, tasks), `/music`, `/flights`.

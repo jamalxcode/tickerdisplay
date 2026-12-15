@@ -54,6 +54,7 @@ func serve() error {
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		json.NewEncoder(w).Encode(items)
 	})
+	mux.HandleFunc("/config.json", configHandler)
 	mux.Handle("/", http.FileServer(http.Dir(baseDir())))
 	log.Printf("Ticker bar on http://%s", listenAddr)
 	return http.ListenAndServe(listenAddr, noStore(mux))

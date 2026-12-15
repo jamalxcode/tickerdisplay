@@ -1,11 +1,9 @@
 #!/bin/zsh
-# Install the login item (start at login) and the weekly list refresh for this folder.
+# Build Tickerbar.app, install it, and start it. The app opens at login by itself (menu: Open at Login)
+# and removes the older Brave + launchd setup the first time it runs.
 DIR="${0:A:h}"
-AGENTS="$HOME/Library/LaunchAgents"
-mkdir -p "$AGENTS"
-for name in com.tickerbar com.tickerbar.weekly com.tickerbar.watchdog; do
-  sed "s|__DIR__|$DIR|g" "$DIR/launchd/$name.plist" > "$AGENTS/$name.plist"
-  launchctl bootout "gui/$(id -u)/$name" 2>/dev/null
-  launchctl bootstrap "gui/$(id -u)" "$AGENTS/$name.plist"
-done
-echo "Installed: starts at login, lists refresh Sundays 12:00, watchdog every minute"
+OUT=$("$DIR/build-app.sh" --force) || { echo "$OUT"; exit 1; }
+APP=$(echo "$OUT" | sed -n 's/^REBUILT //p')
+pkill -f "Tickerbar.app/Contents/MacOS/Tickerbar$"; sleep 1
+open "$APP"
+echo "Installed $APP — look for the bar icon in the menu bar."

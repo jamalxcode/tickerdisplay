@@ -1,5 +1,31 @@
 # Changelog
 
+## 2026-12-15 — Tickerbar.app, a menu bar app
+
+**Upgrading from the Brave version:** `git checkout -- config.json && git switch main && git pull && ./install.sh` —
+see [docs/upgrading.md](docs/upgrading.md#first-upgrade-from-the-brave-version-dec-2026-before-the-menu-bar-app).
+
+### Added
+- **Tickerbar.app**, a menu bar app written in Go (with a little Objective-C via cgo), installed in `/Applications`.
+  It shows the bar full-screen on the slim display in its own web view, runs the server inside, and opens at login.
+- **Menu:** Hide/Show and Reload the bar; **Displays** (tick what rotates); **Transitions** (one or several); **Alerts** (each takeover on
+  or off, plus a test alert); **Show On** (pick the screen); **Check for Updates / Install Update**; Open at Login.
+- **Updates from the menu:** checks GitHub every 6 hours, shows what's new, installs with one click; rebuilds and
+  restarts the app only when its own code changed.
+- **Icon** drawn in code after the bar on the desk (`icon.go`); the menu bar shows a one-colour outline of it.
+- Menu choices are saved in `~/Library/Application Support/Tickerbar/settings.json`, so they never clash with updates.
+- **Several transition styles at once:** tick any of them in the menu; they take turns, or shuffle. In `config.json`:
+  `transitions` (a list) and `transition_shuffle`.
+- `config.json`: `display_name` (default `LC0801`) for finding the bar display.
+
+### Changed
+- Calendar, Reminders and Now playing are read by Tickerbar itself; macOS asks permission for **Tickerbar**.
+- The weekly crypto re-rank and the "put the bar back / reload after sleep" checks run inside the app.
+
+### Removed
+- Brave kiosk mode, `start.sh`, `watchdog.sh`, `weekly_update.sh`, the `launchd/` jobs, `brave.go` and the Swift
+  `Tickerbar Helper` — the app removes the old jobs the first time it runs.
+
 ## 2026-12-15 — Rotating displays ([#1](https://github.com/jamalxcode/tickerdisplay/pull/1))
 
 **Upgrading from the original ticker:** see [docs/upgrading.md](docs/upgrading.md#first-upgrade-from-the-original-ticker-before-dec-2026).

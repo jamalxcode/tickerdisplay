@@ -4,108 +4,83 @@ How to bring a Mac that runs the bar (e.g. the Mac mini) up to the latest versio
 
 ## Every update after the first
 
-```bash
-cd ~/code/tickerdisplay && ./update.sh
-```
+Click the bar icon in the menu bar → **Install Update**. (The item reads *Check for Updates…* until Tickerbar notices
+something new on GitHub; it looks every 6 hours.) It lists the new commits, and on **Install Update**:
 
-That's all. `update.sh`:
+1. runs `update.sh`, which sets aside the weekly crypto refresh's changes to `config.json` (backed up, re-ranked
+   afterwards) and stops if you edited any other tracked file (see [Local changes](#local-changes-to-configjson))
+2. fast-forwards the branch you're on to GitHub's
+3. rebuilds Tickerbar.app **only if the app's code changed** — then the app restarts itself; otherwise the bar just
+   reloads, since the page and panels are served straight from the project folder
 
-1. sets aside the weekly crypto refresh's changes to `config.json` (backed up, re-ranked afterwards) and stops if you
-   edited any other tracked file (see [Local changes](#local-changes-to-configjson))
-2. fetches from GitHub and fast-forwards the branch you're on (`./update.sh main` switches branch first)
-3. prints what changed (`git log` of the new commits)
-4. rebuilds the Go program, stops the old server
-5. re-runs `install.sh`, which re-registers the login, weekly and watchdog jobs — the login job relaunches the
-   bar straight away, rebuilding and restarting **Tickerbar Helper** if its code changed
+From a terminal, `cd ~/code/tickerdisplay && ./update.sh` does the same (`./update.sh main` switches branch first).
 
-## First upgrade from the original ticker (before Dec 2026)
+## First upgrade from the Brave version (Dec 2026, before the menu bar app)
 
-Machines still on the original version don't have `update.sh` yet, so the first time is by hand. The weekly crypto
-refresh has almost certainly changed `config.json` there, which would block `git pull`, so set it aside first:
+That version ran in Brave with `start.sh` and three launchd jobs. On that Mac:
 
 ```bash
 cd ~/code/tickerdisplay
-cp config.json config.before-update.json   # keep a copy of this Mac's config
-git checkout -- config.json                # take GitHub's version
+git checkout -- config.json    # undo the weekly refresh's edit so the pull can go through
 git switch main
 git pull
-./update.sh
+./install.sh                   # builds Tickerbar.app into /Applications and starts it
 ```
 
-If `git pull` still complains about local changes, `git status` shows which files; see
-[Local changes](#local-changes-to-configjson). The crypto list is re-ranked on Sunday's weekly run, or now with
-`./tickerbar update-lists`.
+The first time it runs, Tickerbar removes the old `com.tickerbar`, `com.tickerbar.watchdog` and `com.tickerbar.weekly`
+jobs, closes the Brave bar window and stops the old server and Tickerbar Helper. It then opens at login by itself. You
+can delete the old helper's leftovers (`helper/build/`, `.helper/`) and Brave's bar profile
+(`~/.tickerbar-brave-profile`) whenever you like — nothing uses them now.
+
+(Still on the **original** ticker, from before the rotating displays? The same commands work.)
 
 Then, once per Mac:
 
-### 1. Xcode Command Line Tools (for the helper app)
+### 1. Xcode Command Line Tools
 
-The calendar, to-do and now-playing displays come from a small Swift app that `start.sh` compiles. Check with:
-
-```bash
-xcode-select -p
-```
-
-If that prints an error, install the tools and run `./start.sh` again:
-
-```bash
-xcode-select --install
-```
-
-Without them the bar still runs; those three displays are just skipped.
+The app has a small Objective-C part, so building it needs the command line tools. `xcode-select -p` prints a
+path if they're there; otherwise run `xcode-select --install` and then `./install.sh` again.
 
 ### 2. Permissions (answer them at that Mac)
 
-The first time **Tickerbar Helper** runs, macOS asks to let it use **Calendars** and **Reminders**. Later, the first
-time Spotify or Music is playing, it asks to let the helper **control Spotify / Music** (to read the track).
-Permissions are per Mac — granting them on the MacBook doesn't cover the mini.
+The first time **Tickerbar** runs, macOS asks to let it use **Calendars** and **Reminders**. The first time Spotify or
+Music is playing, it asks to let Tickerbar **control Spotify / Music** (to read the track). Permissions are per Mac,
+and macOS may ask again after an update that rebuilds the app.
 
-Changed your mind? System Settings → Privacy & Security → Calendars / Reminders / Automation → Tickerbar Helper.
+Changed your mind? System Settings → Privacy & Security → Calendars / Reminders / Automation → Tickerbar.
 
 ### 3. Display rotation
 
 If the bar shows the page squashed or sideways, the panel is in portrait. Rotate it 90° in System Settings → Displays,
-or see [Setting up the display](../README.md#setting-up-the-display).
-
-### 4. Brave's analytics notice
-
-On a brand-new Brave profile the very first launch can show Brave's analytics banner across the top (it pushes the
-news crawl off the bottom). Run `./start.sh` once more — the launcher turns the notice off as soon as the profile exists.
+or see [Setting up the display](../README.md#setting-up-the-display). If the bar lands on the wrong screen, pick the right
+one under **Show On** in the menu.
 
 ## Local changes to `config.json`
 
 The weekly crypto refresh rewrites `config.json` on each machine without committing it, so a Mac that has run for a
-while almost always shows `config.json` as changed. `update.sh` handles that case by itself: when `config.json` is the
-**only** changed file it saves a copy as `config.before-update.json`, takes GitHub's version, and re-ranks the crypto
-list straight after updating.
+while almost always shows `config.json` as changed. Updates handle that by themselves: when `config.json` is the
+**only** changed file it's saved as `config.before-update.json`, GitHub's version is taken, and the crypto list is
+re-ranked straight after.
 
-If you edited **other** tracked files on that Mac, `update.sh` stops with *"Local changes … commit or stash them first"*:
+Your **menu choices** (displays, transition, alerts, screen) aren't in `config.json` — they live in
+`~/Library/Application Support/Tickerbar/settings.json` — so they never get in the way of an update.
 
-- **Keep your edits and take the update:**
+If you edited **other** tracked files on that Mac, the update stops with *"Local changes … commit or stash them first"*:
 
-  ```bash
-  git stash && ./update.sh && git stash pop
-  ```
+- **Keep your edits and take the update:** `git stash && ./update.sh && git stash pop`. If `git stash pop` reports a
+  conflict, open the file, keep the lines you want, then `git add <file> && git stash drop`.
+- **Throw your edits away and take GitHub's version:** `git checkout -- . && ./update.sh`
 
-  If `git stash pop` reports a conflict, open the file, keep the lines you want, then run `git add <file> && git stash drop`.
-
-- **Throw your edits away and take GitHub's version:**
-
-  ```bash
-  git checkout -- . && ./update.sh
-  ```
-
-**Settings you want on every Mac** (location, rotation order, alerts) belong in `config.json` on GitHub: change them
-on the MacBook, commit and push, then `./update.sh` on the mini.
+**Settings you want on every Mac** (location, rotation order and timing, alert thresholds) belong in `config.json` on
+GitHub: change them on the MacBook, commit and push, then Install Update on the mini.
 
 ## Checking it worked
 
 ```bash
-git log --oneline -1                          # the commit you're on
-pgrep -fl "tickerbar serve"                   # the server is running
-pgrep -fl "Tickerbar Helper"                  # the helper is running
-curl -s localhost:8787/agenda | head -c 200   # calendar access: "granted"
-tail -20 server.log watchdog.log              # errors, if any
+git log --oneline -1                                   # the commit you're on (also at the bottom of the menu)
+pgrep -fl Tickerbar.app                                # the app is running
+curl -s localhost:8787/agenda | head -c 120            # calendar access: "granted"
+tail -20 ~/Library/Application\ Support/Tickerbar/tickerbar.log
 ```
 
 Open `http://localhost:8787/?mode=calendar` (or any panel id) in a browser on that Mac to look at one display.
@@ -115,7 +90,8 @@ Open `http://localhost:8787/?mode=calendar` (or any panel id) in a browser on th
 ```bash
 git log --oneline -10            # find the commit to go back to
 git switch --detach <commit>
-./start.sh
+./install.sh
 ```
 
-Return to normal updates with `./update.sh main`.
+Return to normal updates with `./update.sh main`. (Going back to before the menu bar app? Run `./start.sh` and
+`./install.sh` from that older commit, then quit Tickerbar and untick its Open at Login first.)

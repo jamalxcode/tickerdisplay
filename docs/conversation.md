@@ -63,9 +63,26 @@ asked, what was decided, and what was done. The idea lists themselves are in [de
   path on the MacBook exactly as the mini will.
 - Added this log, an [upgrade guide](upgrading.md) and a [changelog](../CHANGELOG.md).
 
+## 8. "Convert it into a menu bar app … write it in Go, with its icon like this photo"
+
+- Rebuilt the launcher as **Tickerbar.app**: one Go program that is both the menu bar app and the server. A small
+  Objective-C file (cgo) does what Go can't: the menu bar item, a borderless WebKit window over the bar display (so
+  no browser is needed), EventKit for Calendar and Reminders, and AppleScript for Spotify/Music.
+- The menu covers what we'd been editing `config.json` for: which displays rotate, the transition, each breaking alert,
+  which screen. Choices go in a separate `settings.json` so updates from GitHub never collide with them.
+- **Update button:** compares the folder with GitHub, lists the new commits, runs `update.sh`; rebuilds the app only
+  when its Go/Objective-C changed, otherwise just reloads the page.
+- The icon is drawn in code from the photo of the bar on the desk: black bezel, blue screen, red LIVE tag, price rows
+  and the red TOP NEWS block with a cyan headline; the menu bar uses a one-colour outline of the same shape.
+- Mid-way: *"allow multiple transition styles, not just one"* → the Transitions menu takes several ticks; they take
+  turns or shuffle (`transitions` / `transition_shuffle` in `config.json` too).
+- Brave, `start.sh`, the watchdog, the weekly job and the Swift helper were retired; the app removes the old launchd
+  jobs on first run.
+
 ## Still open
 
-- Now playing hasn't been seen with music playing yet (the first play will trigger the Automation permission prompt).
+- Now playing hasn't been seen with music playing yet (the first play will trigger the Automation permission prompt
+  for Tickerbar).
 - The breaking triggers for news, BTC, prayer and meetings are built but hadn't fired yet at the time of writing;
   `?breaking=test` shows what one looks like.
 - Parked ideas are listed at the end of [design-notes.md](design-notes.md#ideas-parked-for-later).
