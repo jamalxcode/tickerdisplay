@@ -73,6 +73,7 @@
   .item::after { content: "■"; color: var(--accent); font-size: 18px; margin-left: 42px; }
   .empty { color: var(--muted); font: 600 40px 'Barlow Condensed'; padding-left: 24px; }
 </style>
+<link rel="stylesheet" href="panels.css">
 </head>
 <body>
   <div class="status">
@@ -83,7 +84,9 @@
     <div class="clocks" id="clocks"></div>
     <div class="date" id="date"></div>
   </div>
-  <div id="rows"></div>
+  <div class="stage" id="stage">
+    <div class="slide on" data-mode="markets" id="rows"></div>
+  </div>
   <div class="news">
     <div class="label">TOP<br>NEWS</div>
     <div class="crawl"><div class="track" id="track"><span class="empty">Loading headlines…</span></div></div>
@@ -120,6 +123,9 @@ function loadTape(inner, r) {
 
 async function main() {
   const cfg = await (await fetch('config.json', { cache: 'no-store' })).json();
+  // shared with stage.js and panels/*.js
+  window.TB = { cfg, hooks: { news: [], btc: [] },
+    load: src => new Promise((ok, fail) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = fail; document.head.appendChild(s); }) };
   const scale = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--tape-scale'));
 
   // ---------- ticker tape rows ----------
@@ -176,6 +182,7 @@ async function main() {
         clearTimeout(flashTimer); flashTimer = setTimeout(() => px.classList.remove('up', 'down'), 350);
       }
       lastPx = t.p; px.dataset.last = t.p;
+      TB.hooks.btc.forEach(f => f(t.p));
       chg.textContent = `${d >= 0 ? '▲ +' : '▼ −'}${money(Math.abs(d))} (${d >= 0 ? '+' : '−'}${Math.abs(pct).toFixed(2)}%)`;
       chg.style.color = d >= 0 ? 'var(--green)' : 'var(--red)';
     };
@@ -242,6 +249,7 @@ async function main() {
   async function loadNews() {
     try {
       const fresh = await (await fetch('/news', { cache: 'no-store' })).json();
+      TB.hooks.news.forEach(f => f(fresh));
       if (fresh.length) {
         if (!items.length) { items = fresh; next = 0; track.innerHTML = ''; offset = 0; fill(); }
         else pending = fresh;           // priority order restarts after the current cycle ends
@@ -262,6 +270,11 @@ async function main() {
   }
   loadNews(); setInterval(loadNews, 120000);
   requestAnimationFrame(frame);
+
+  // ---------- rotating panels: stage.js runs the rotation, panels/*.js the displays ----------
+  TB.stage = document.getElementById('stage');
+  TB.stage.style.height = Math.round(TAPE_HEIGHT * scale) * cfg.rows.length + 'px';
+  await TB.load('stage.js');
 
   // reload the whole page every 6 hours to keep widgets healthy
   setTimeout(() => location.reload(), 6 * 3600 * 1000);

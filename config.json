@@ -577,5 +577,113 @@
     }
   ],
   "news_max_age_hours": 48,
-  "news_general_max": 20
+  "news_general_max": 20,
+  "location": {
+    "name": "Kuwait City",
+    "lat": 29.3759,
+    "lon": 47.9774,
+    "tz": "Asia/Kuwait",
+    "prayer_method": 9
+  },
+  "modes": [
+    {
+      "id": "markets",
+      "seconds": 60
+    },
+    {
+      "id": "today",
+      "seconds": 25
+    },
+    {
+      "id": "btc",
+      "seconds": 20
+    },
+    {
+      "id": "calendar",
+      "seconds": 20
+    },
+    {
+      "id": "heatmap",
+      "seconds": 20
+    },
+    {
+      "id": "fx",
+      "seconds": 20
+    },
+    {
+      "id": "clocks",
+      "seconds": 20
+    },
+    {
+      "id": "tasks",
+      "seconds": 20
+    },
+    {
+      "id": "flights",
+      "seconds": 25
+    },
+    {
+      "id": "music",
+      "seconds": 20
+    },
+    {
+      "id": "system",
+      "seconds": 15
+    }
+  ],
+  "transition": "wipe",
+  "hourly_flap": true,
+  "breaking": {
+    "seconds": 15,
+    "news_region": "KUWAIT",
+    "news_minutes": 10,
+    "btc_move_pct": 2,
+    "prayer_minutes": 10,
+    "aqi": 150,
+    "meeting_minutes": 5
+  },
+  "world_clocks": [
+    {
+      "name": "Kuwait",
+      "tz": "Asia/Kuwait",
+      "lat": 29.38,
+      "lon": 47.98
+    },
+    {
+      "name": "London",
+      "tz": "Europe/London",
+      "lat": 51.51,
+      "lon": -0.13
+    },
+    {
+      "name": "New York",
+      "tz": "America/New_York",
+      "lat": 40.71,
+      "lon": -74.01
+    },
+    {
+      "name": "San Francisco",
+      "tz": "America/Los_Angeles",
+      "lat": 37.77,
+      "lon": -122.42
+    },
+    {
+      "name": "Tokyo",
+      "tz": "Asia/Tokyo",
+      "lat": 35.68,
+      "lon": 139.69
+    },
+    {
+      "name": "Dubai",
+      "tz": "Asia/Dubai",
+      "lat": 25.2,
+      "lon": 55.27
+    }
+  ],
+  "flights": {
+    "name": "Kuwait International",
+    "lat": 29.2266,
+    "lon": 47.9689,
+    "range_nm": 120
+  }
 }
