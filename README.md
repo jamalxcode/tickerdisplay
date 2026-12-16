@@ -3,15 +3,16 @@
 <img src="docs/icon.png" width="96" align="right" alt="Tickerbar icon">
 
 A CNBC-style information bar for a slim **1920×480** display on macOS: a fixed clock bar on top, a
-news crawl along the bottom, and a middle section that rotates between live market tapes and eleven
-other displays, with newsroom-style transitions and a breaking-news takeover.
+news crawl along the bottom, and a middle section that rotates between live market tapes and eighteen
+other displays — markets, weather and prayer, your day, and things for visitors to enjoy — with fifteen transition
+styles and a breaking-news takeover.
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────────┐
 │ LIVE 20:07:28  NYSE OPEN        ₿ BTC $44,940 ▼ −3.8%     NY 12:07  LDN 17:07 │  status bar (fixed)
 ├──────────────────────────────────────────────────────────────────────────────┤
 │                                                                              │
-│   rotating panels: Markets → Today → Bitcoin → Calendar → Heatmap → …        │  stage (~1920×303)
+│   rotating panels: Markets → Today → On this day → Bitcoin → Earth → …       │  stage (~1920×303)
 │                                                                              │
 ├──────────────────────────────────────────────────────────────────────────────┤
 │ TOP NEWS  KUWAIT  The Jerusalem Post  As Iran attacks Kuwait, Iraq looks …   │  news crawl (fixed)
@@ -19,7 +20,8 @@ other displays, with newsroom-style transitions and a breaking-news takeover.
 ```
 
 It runs as **Tickerbar.app**, a menu bar app written in Go: it shows the bar full-screen on the slim display
-by itself (no browser), and its menu picks the displays, transition, alerts and screen, and installs updates.
+by itself (no browser), and its menu picks the displays, transitions, alerts and screen, turns on **Visitor mode**
+for a bar that faces people across your desk, and installs updates.
 
 **Docs:** [upgrading](docs/upgrading.md) · [changelog](CHANGELOG.md) · [design notes](docs/design-notes.md) — the ideas we
 considered and why things are the way they are · [conversation log](docs/conversation.md) — how this version was built.
@@ -181,7 +183,8 @@ displays are plugged in or rearranged, and reloads it when the Mac or the displa
 Open these in any browser while Tickerbar runs:
 
 - `http://localhost:8787/?mode=heatmap` — hold one panel (any id from the table above)
-- `http://localhost:8787/?transition=flap` — use one transition for every switch
+- `http://localhost:8787/?transition=flap` — use one transition for every switch; then run `TB.next()` in the
+  browser's console to switch straight away instead of waiting
 - `http://localhost:8787/?breaking=test` — show a sample breaking takeover after 3 seconds
 
 ## Setting up the display

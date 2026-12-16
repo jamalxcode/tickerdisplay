@@ -1,6 +1,6 @@
 # How this version was built — conversation log
 
-A summary of the design-and-build conversation of **15 December 2026** (with Claude Code), in order: what was
+A summary of the design-and-build conversation of **15–16 December 2026** (with Claude Code), in order: what was
 asked, what was decided, and what was done. The idea lists themselves are in [design-notes.md](design-notes.md).
 
 ## 1. "I got a second display — what can it show?"
@@ -76,6 +76,8 @@ asked, what was decided, and what was done. The idea lists themselves are in [de
   and the red TOP NEWS block with a cyan headline; the menu bar uses a one-colour outline of the same shape.
 - Mid-way: *"allow multiple transition styles, not just one"* → the Transitions menu takes several ticks; they take
   turns or shuffle (`transitions` / `transition_shuffle` in `config.json` too).
+- Merged as [#3](https://github.com/jamalxcode/tickerdisplay/pull/3). Then, asked to *"put the Mac mini instructions
+  in the README"*: a "First time on the Mac mini" section with the one-time command and the permission prompts.
 - Brave, `start.sh`, the watchdog, the weekly job and the Swift helper were retired; the app removes the old launchd
   jobs on first run.
 
@@ -90,13 +92,21 @@ Guess the flag, Sky tonight, Countdowns and an ambient Kuwait skyline, and **Vis
 - Private data is refused by the server in visitor mode, so nothing private can reach the screen even by accident.
 - Wikipedia's "On this day" picks include violent events; those are filtered out since visitors see them.
 - Checked the astronomy against the real sky: Venus as the morning star in mid-December 2026, the full moon on the 24th.
+- Merged as [#4](https://github.com/jamalxcode/tickerdisplay/pull/4).
 
 ## 10. "More flashy and impressive transitions — ten more" → built all ten
 
 Glass shatter, stadium tri-vision, glitch burst, pixel storm, 3D cube, hyperspace, light sweep, mosaic card stunt,
 curtain call and fireworks (`fx.js`). Effects that need the old panel in pieces work on still copies of it; live
 TradingView tapes can't be copied, so they show as dark strips for that moment. Fireworks also mark the big days on
-the Countdowns panel.
+the Countdowns panel. Each was triggered and captured mid-flight at 1920×480; merged as
+[#5](https://github.com/jamalxcode/tickerdisplay/pull/5).
+
+## 11. "Update the repo: readme, convo and design ideas"
+
+This pass: the README intro and diagram now reflect eighteen panels, fifteen transitions and Visitor mode;
+the design notes gained rounds 4–6 (menu bar app, the twenty visitor ideas with what was built, the ten transitions)
+and the decisions behind them; this log gained the merges and this section.
 
 ## Still open
 
@@ -104,4 +114,8 @@ the Countdowns panel.
   for Tickerbar).
 - The breaking triggers for news, BTC, prayer and meetings are built but hadn't fired yet at the time of writing;
   `?breaking=test` shows what one looks like.
+- The visitor panels and the new transitions were checked in a browser at full size, but not yet watched on the
+  physical bar (its screen saver was on during testing).
+- **Install Update** hasn't run end to end yet — the Mac mini's first update will be the first real test.
+- macOS asks for Calendar/Reminders access again after each update that rebuilds the app (ad-hoc signing).
 - Parked ideas are listed at the end of [design-notes.md](design-notes.md#ideas-parked-for-later).
