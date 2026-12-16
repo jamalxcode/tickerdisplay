@@ -1,5 +1,23 @@
 # Changelog
 
+## 2026-12-16 — Several bars on one Mac
+
+### Added
+- One bar window per bar display, each with a number, a name, and a role: **For Me**, **For Visitors** or
+  **Don't Use** (menu **Bars ▸**).
+- **Identify Bars**: each bar shows its big number, name and role for 5 seconds.
+- A new bar starts as a visitor bar and Tickerbar asks who it's for while the bar shows its number.
+- Corner icon on each bar: 🔒 yours, 👁 visitors.
+- **Same Displays on Every Bar**, or each bar its own displays.
+- **Visitor Mode During Meetings with Guests** for your own bars.
+- **Use Another Screen as a Bar**, **Rename…**, **Forget This Bar**.
+
+### Changed
+- The server refuses private data per bar (the bar's key travels with each of its requests); an unknown bar is
+  treated as a visitor bar. A browser on the Mac (no bar key) still sees everything unless `config.json` forces
+  visitor mode.
+- **Visitor Mode** and **Show On** moved into each bar's menu; the old setting carries over to the first bar.
+
 ## 2026-12-16 — Ten showpiece transitions
 
 ### Added

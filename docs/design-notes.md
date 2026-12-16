@@ -122,6 +122,12 @@ sweep, mosaic card stunt (spells the next panel's name), curtain call, fireworks
 mostly calm with an occasional showpiece, and save fireworks for big days — the Countdowns panel now does that on
 Eid, National Day and New Year.
 
+## Round 7 — "Several bars on one Mac: tell them apart, choose visitor mode per bar"
+
+Ten suggestions (asked again, simpler), all built: numbered bars, an Identify button, names, a menu per bar, new bars
+start as visitor bars, a question when a bar is plugged in, remembered choices, a 🔒/👁 corner icon, same or
+different displays per bar, and visitor mode during meetings with guests.
+
 ## Decisions and trade-offs
 
 - **Free data, no API keys.** Every source works without signing up: Open-Meteo, Aladhan, Binance, Coinbase,
@@ -157,6 +163,14 @@ Eid, National Day and New Year.
 - **Transitions on still copies.** Effects that break a panel apart (shatter, tri-vision) animate a copy of it; live
   TradingView tapes can't be copied, so they show as dark strips for that moment. Canvas effects (pixels, mosaic,
   fireworks) cover the panel instead of copying it.
+- **Recognising identical bars.** macOS gives each display a vendor, model and serial number; cheap panels like the
+  LC0801 report serial 0, so two of them look the same. Those get their left-to-right place among their twins added
+  to the key — stable as long as they aren't swapped around.
+- **Privacy per bar, decided by the server.** Each bar's page is opened as `/?bar=<key>`, and the browser sends that
+  address with every request it makes, so the server knows which bar is asking without the page cooperating. A key
+  it doesn't know is treated as a visitor bar.
+- **Safe by default.** A bar Tickerbar hasn't seen is a visitor bar until you say otherwise — plugging in a screen
+  should never put your calendar in front of a guest.
 - **Menu choices apart from `config.json`.** They live in Application Support, so updates from GitHub never collide
   with what you picked on each Mac.
 

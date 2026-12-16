@@ -371,3 +371,15 @@ canvas.skyline { display: block; }
 .fx-curtain .ct { position: absolute; left: 50%; top: 56%; transform: translate(-50%,-50%); text-align: center; opacity: 0; white-space: nowrap;
   font: 700 96px/1 'Barlow Condensed'; color: #ffd56b; text-transform: uppercase; text-shadow: 0 0 24px rgba(255,200,90,.7), 0 4px 0 #8a5a10; }
 .fx-curtain .ct small { display: block; font-size: 24px; letter-spacing: .3em; color: #f4e2b0; margin-bottom: 8px; text-shadow: none; }
+
+/* ---------- several bars: corner icon and Identify Bars ---------- */
+.barbadge { display: flex; align-items: center; gap: 6px; margin-left: 22px; font: 700 20px/1 'Barlow Condensed'; }
+.barbadge i { font-style: normal; font-size: 28px; }
+.barbadge b { color: #fff; border-radius: 4px; padding: 3px 8px 2px; }
+.identify { position: fixed; inset: 0; z-index: 200; display: flex; align-items: center; justify-content: center; gap: 60px;
+  background: radial-gradient(ellipse at 30% 50%, color-mix(in srgb, var(--bc) 45%, #000) 0, #05070b 70%);
+  border: 10px solid var(--bc); animation: idIn .35s ease-out; }
+.identify .num { font: 700 330px/1 'Barlow Condensed'; color: #fff; text-shadow: 0 0 60px var(--bc); margin-top: 20px; }
+.identify .nm { font: 700 120px/1 'Barlow Condensed'; color: #fff; text-transform: uppercase; letter-spacing: .04em; }
+.identify .rl { font: 600 48px/1.2 'Barlow Condensed'; color: #dfe6f0; margin-top: 18px; }
+@keyframes idIn { from { opacity: 0; transform: scale(1.04); } }

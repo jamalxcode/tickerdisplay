@@ -16,15 +16,20 @@ import (
 )
 
 type Settings struct {
-	HiddenPanels   []string `json:"hidden_panels"`         // panel ids left out of the rotation
-	Transitions    []string `json:"transitions,omitempty"` // styles to use in turn (overrides config.json when set)
-	Shuffle        bool     `json:"transition_shuffle"`    // pick among them at random instead of in turn
-	HourlyFlap     *bool    `json:"hourly_flap,omitempty"` // overrides config.json when set
-	AlertsOff      []string `json:"alerts_off"`            // news | btc | prayer | aqi | meeting
-	Screen         string   `json:"screen,omitempty"`      // the display to show the bar on ("" = find it)
-	BarHidden      bool     `json:"bar_hidden"`
-	VisitorMode    bool     `json:"visitor_mode"`              // the bar faces visitors: never show private information
-	ListsRefreshed string   `json:"lists_refreshed,omitempty"` // ISO week of the last crypto re-rank
+	HiddenPanels   []string       `json:"hidden_panels"`             // panel ids left out of the rotation
+	Transitions    []string       `json:"transitions,omitempty"`     // styles to use in turn (overrides config.json when set)
+	Shuffle        bool           `json:"transition_shuffle"`        // pick among them at random instead of in turn
+	HourlyFlap     *bool          `json:"hourly_flap,omitempty"`     // overrides config.json when set
+	AlertsOff      []string       `json:"alerts_off"`                // news | btc | prayer | aqi | meeting
+	Bars           map[string]Bar `json:"bars,omitempty"`            // every bar display, by key (bars.go)
+	BarsHidden     bool           `json:"bars_hidden,omitempty"`     // Hide Bars: all of them
+	PanelsPerBar   bool           `json:"panels_per_bar,omitempty"`  // each bar has its own displays
+	MeetingSwitch  bool           `json:"meeting_switch,omitempty"`  // your bars hide private info during meetings with guests
+	MultiBar       bool           `json:"multi_bar,omitempty"`       // the one-bar settings below have been moved to the first bar
+	BarHidden      bool           `json:"bar_hidden,omitempty"`      // (before several bars)
+	VisitorMode    bool           `json:"visitor_mode,omitempty"`    // (before several bars)
+	Screen         string         `json:"screen,omitempty"`          // (before several bars)
+	ListsRefreshed string         `json:"lists_refreshed,omitempty"` // ISO week of the last crypto re-rank
 }
 
 var settings struct {
@@ -52,6 +57,14 @@ func getSettings() Settings {
 	s.HiddenPanels = slices.Clone(s.HiddenPanels)
 	s.AlertsOff = slices.Clone(s.AlertsOff)
 	s.Transitions = slices.Clone(s.Transitions)
+	if s.Bars != nil {
+		bars := make(map[string]Bar, len(s.Bars))
+		for k, b := range s.Bars {
+			b.HiddenPanels = slices.Clone(b.HiddenPanels)
+			bars[k] = b
+		}
+		s.Bars = bars
+	}
 	return s
 }
 
@@ -79,7 +92,7 @@ func toggle(list []string, v string) []string {
 var alertFields = map[string]string{"news": "news_minutes", "btc": "btc_move_pct", "prayer": "prayer_minutes", "aqi": "aqi", "meeting": "meeting_minutes"}
 
 // mergedConfig is config.json with the menu choices applied.
-func mergedConfig() (map[string]any, error) {
+func mergedConfig(barKey string, isBar bool) (map[string]any, error) {
 	data, err := os.ReadFile(configPath())
 	if err != nil {
 		return nil, err
@@ -89,7 +102,20 @@ func mergedConfig() (map[string]any, error) {
 		return nil, err
 	}
 	s := getSettings()
-	visitor := visitorMode()
+	visitor := (isBar && barVisitor(barKey)) || (!isBar && forcedVisitor())
+	hiddenPanels := s.HiddenPanels
+	if isBar {
+		b, known := s.Bars[barKey]
+		if s.PanelsPerBar && known {
+			hiddenPanels = b.HiddenPanels
+		}
+		role, name := b.Role, b.title()
+		if !known {
+			role, name = roleVisitor, "Unknown bar"
+		}
+		cfg["bar"] = map[string]any{"num": b.Num, "name": name, "role": role, "visitor": visitor,
+			"meeting": role == roleMine && visitor && meetingSwitched(), "several": len(s.Bars) > 1}
+	}
 	cfg["visitor_mode"] = visitor
 	cfg["private_panels"] = privatePanels
 	allowed := visitorPanels()
@@ -101,7 +127,7 @@ func mergedConfig() (map[string]any, error) {
 			if mm, ok := m.(map[string]any); ok {
 				id = fmt.Sprint(mm["id"])
 			}
-			if slices.Contains(s.HiddenPanels, id) || (visitor && !slices.Contains(allowed, id)) {
+			if slices.Contains(hiddenPanels, id) || (visitor && !slices.Contains(allowed, id)) {
 				continue
 			}
 			keep = append(keep, m)
@@ -137,7 +163,8 @@ func mergedConfig() (map[string]any, error) {
 }
 
 func configHandler(w http.ResponseWriter, r *http.Request) {
-	cfg, err := mergedConfig()
+	key, isBar := requestBar(r)
+	cfg, err := mergedConfig(key, isBar)
 	if err != nil {
 		http.Error(w, err.Error(), 500)
 		return
@@ -171,18 +198,16 @@ func visitorPanels() []string {
 
 var privatePaths = []string{"/agenda", "/music", "/system", "/tasks.md", "/.helper/", "/config.before-update.json"}
 
-func visitorMode() bool {
-	if getSettings().VisitorMode {
-		return true
-	}
+// config.json "visitor_mode": true makes every bar (and any browser) a visitor screen
+func forcedVisitor() bool {
 	cfg, err := loadConfig()
 	return err == nil && cfg.VisitorMode
 }
 
-// visitorGuard answers 403 for private data while visitor mode is on.
+// visitorGuard answers 403 for private data when the bar asking is a visitor bar.
 func visitorGuard(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if visitorMode() {
+		if requestVisitor(r) {
 			for _, p := range privatePaths {
 				if r.URL.Path == p || (strings.HasSuffix(p, "/") && strings.HasPrefix(r.URL.Path, p)) {
 					w.Header().Set("Content-Type", "application/json")

@@ -31,8 +31,6 @@ static NSStatusItem *statusItem;
 static NSMenu *rootMenu;
 static NSMutableDictionary<NSString *, NSMenuItem *> *items;
 static TBDelegate *delegate;
-static NSWindow *barWindow;
-static WKWebView *webView;
 
 @implementation TBDelegate
 - (void)clicked:(NSMenuItem *)item { goMenuClicked((char *)[item.representedObject UTF8String]); }
@@ -109,57 +107,95 @@ void tbMenuSet(const char *ident, const char *title, int enabled) {
     });
 }
 
-// ---------------- the bar window ----------------
+// ---------------- the bar windows (one per bar display) ----------------
+
+static NSMutableDictionary<NSString *, NSWindow *> *barWindows;
+
+// A key that stays with a display: vendor-model-serial. Cheap panels often report no serial, so
+// identical ones get their left-to-right place among their twins added ("…-0#2").
+static NSDictionary<NSString *, NSScreen *> *screensByKey(void) {
+    NSMutableDictionary *out = [NSMutableDictionary new];
+    NSArray *sorted = [NSScreen.screens sortedArrayUsingComparator:^NSComparisonResult(NSScreen *a, NSScreen *b) {
+        return a.frame.origin.x < b.frame.origin.x ? NSOrderedAscending : a.frame.origin.x > b.frame.origin.x ? NSOrderedDescending : NSOrderedSame;
+    }];
+    NSMutableDictionary<NSString *, NSNumber *> *seen = [NSMutableDictionary new];
+    for (NSScreen *s in sorted) {
+        CGDirectDisplayID d = [s.deviceDescription[@"NSScreenNumber"] unsignedIntValue];
+        NSString *k = [NSString stringWithFormat:@"%u-%u-%u", CGDisplayVendorNumber(d), CGDisplayModelNumber(d), CGDisplaySerialNumber(d)];
+        int n = seen[k].intValue + 1; seen[k] = @(n);
+        out[n == 1 ? k : [NSString stringWithFormat:@"%@#%d", k, n]] = s;
+    }
+    return out;
+}
 
 char *tbScreens(void) {
     __block char *out = NULL;
     onMain(^{
         NSMutableArray *a = [NSMutableArray new];
         NSScreen *mainScreen = NSScreen.screens.firstObject;
-        for (NSScreen *s in NSScreen.screens)
-            [a addObject:@{ @"name": s.localizedName, @"main": @(s == mainScreen),
+        [screensByKey() enumerateKeysAndObjectsUsingBlock:^(NSString *k, NSScreen *s, BOOL *stop) {
+            [a addObject:@{ @"key": k, @"name": s.localizedName, @"main": @(s == mainScreen),
+                            @"x": @(s.frame.origin.x), @"y": @(s.frame.origin.y),
                             @"w": @(s.frame.size.width), @"h": @(s.frame.size.height) }];
+        }];
         out = cjson(a);
     });
     return out;
 }
 
-void tbShowBar(const char *url, const char *screen) {
-    NSString *u = str(url), *name = str(screen);
+static WKWebView *viewFor(NSString *key) { return (WKWebView *)barWindows[key].contentView; }
+
+void tbShowBar(const char *key, const char *url) {
+    NSString *k = str(key), *u = str(url);
     dispatch_async(dispatch_get_main_queue(), ^{
-        NSScreen *target = nil;
-        for (NSScreen *s in NSScreen.screens) if ([s.localizedName isEqualToString:name]) target = s;
-        if (!target) { [barWindow orderOut:nil]; return; }
-        if (!barWindow) {
-            barWindow = [[NSWindow alloc] initWithContentRect:target.frame styleMask:NSWindowStyleMaskBorderless
-                                                      backing:NSBackingStoreBuffered defer:NO screen:target];
-            barWindow.releasedWhenClosed = NO;
-            barWindow.backgroundColor = NSColor.blackColor;
-            barWindow.hasShadow = NO;
-            barWindow.ignoresMouseEvents = YES;
+        if (!barWindows) barWindows = [NSMutableDictionary new];
+        NSScreen *target = screensByKey()[k];
+        NSWindow *w = barWindows[k];
+        if (!target) { [w orderOut:nil]; return; }
+        if (!w) {
+            w = [[NSWindow alloc] initWithContentRect:target.frame styleMask:NSWindowStyleMaskBorderless
+                                              backing:NSBackingStoreBuffered defer:NO screen:target];
+            w.releasedWhenClosed = NO;
+            w.backgroundColor = NSColor.blackColor;
+            w.hasShadow = NO;
+            w.ignoresMouseEvents = YES;
             // above that screen's menu bar, on every Space, never part of window cycling
-            barWindow.level = NSMainMenuWindowLevel + 2;
-            barWindow.collectionBehavior = NSWindowCollectionBehaviorCanJoinAllSpaces | NSWindowCollectionBehaviorStationary |
-                                           NSWindowCollectionBehaviorIgnoresCycle | NSWindowCollectionBehaviorFullScreenAuxiliary;
+            w.level = NSMainMenuWindowLevel + 2;
+            w.collectionBehavior = NSWindowCollectionBehaviorCanJoinAllSpaces | NSWindowCollectionBehaviorStationary |
+                                   NSWindowCollectionBehaviorIgnoresCycle | NSWindowCollectionBehaviorFullScreenAuxiliary;
             WKWebViewConfiguration *cfg = [WKWebViewConfiguration new];
             cfg.mediaTypesRequiringUserActionForPlayback = WKAudiovisualMediaTypeNone;
-            webView = [[WKWebView alloc] initWithFrame:NSMakeRect(0, 0, target.frame.size.width, target.frame.size.height) configuration:cfg];
-            webView.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
-            webView.navigationDelegate = delegate;
-            [webView setValue:@NO forKey:@"drawsBackground"];
-            barWindow.contentView = webView;
-            [webView loadRequest:[NSURLRequest requestWithURL:[NSURL URLWithString:u]]];
+            WKWebView *wv = [[WKWebView alloc] initWithFrame:NSMakeRect(0, 0, target.frame.size.width, target.frame.size.height) configuration:cfg];
+            wv.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
+            wv.navigationDelegate = delegate;
+            [wv setValue:@NO forKey:@"drawsBackground"];
+            w.contentView = wv;
+            barWindows[k] = w;
         }
-        [barWindow setFrame:target.frame display:YES];
-        [barWindow orderFrontRegardless];
+        WKWebView *wv = viewFor(k);
+        if (![wv.URL.absoluteString isEqualToString:u]) [wv loadRequest:[NSURLRequest requestWithURL:[NSURL URLWithString:u]]];
+        [w setFrame:target.frame display:YES];
+        [w orderFrontRegardless];
     });
 }
 
-void tbHideBar(void) { dispatch_async(dispatch_get_main_queue(), ^{ [barWindow orderOut:nil]; }); }
-void tbReload(void) { dispatch_async(dispatch_get_main_queue(), ^{ [webView reloadFromOrigin]; }); }
-void tbLoad(const char *url) {
-    NSString *u = str(url);
-    dispatch_async(dispatch_get_main_queue(), ^{ [webView loadRequest:[NSURLRequest requestWithURL:[NSURL URLWithString:u]]]; });
+void tbHideBar(const char *key) {
+    NSString *k = str(key);
+    dispatch_async(dispatch_get_main_queue(), ^{ [barWindows[k] orderOut:nil]; });
+}
+void tbReload(const char *key) {
+    NSString *k = str(key);
+    dispatch_async(dispatch_get_main_queue(), ^{
+        for (NSString *x in barWindows) if (!k.length || [x isEqualToString:k]) [viewFor(x) reloadFromOrigin];
+    });
+}
+void tbLoad(const char *key, const char *url) {
+    NSString *k = str(key), *u = str(url);
+    dispatch_async(dispatch_get_main_queue(), ^{ [viewFor(k) loadRequest:[NSURLRequest requestWithURL:[NSURL URLWithString:u]]]; });
+}
+void tbEval(const char *key, const char *js) {
+    NSString *k = str(key), *j = str(js);
+    dispatch_async(dispatch_get_main_queue(), ^{ [viewFor(k) evaluateJavaScript:j completionHandler:nil]; });
 }
 
 // ---------------- dialogs ----------------
@@ -185,6 +221,38 @@ int tbConfirm(const char *title, const char *msg, const char *ok, const char *ca
         result = [a runModal] == NSAlertFirstButtonReturn;
     });
     return result;
+}
+
+// three buttons; returns 1, 2 or 3
+int tbChoose(const char *title, const char *msg, const char *b1, const char *b2, const char *b3) {
+    NSString *t = str(title), *m = str(msg), *x = str(b1), *y = str(b2), *z = str(b3);
+    __block int result = 0;
+    onMain(^{
+        [NSApp activateIgnoringOtherApps:YES];
+        NSAlert *a = [NSAlert new];
+        a.messageText = t; a.informativeText = m;
+        [a addButtonWithTitle:x]; [a addButtonWithTitle:y]; [a addButtonWithTitle:z];
+        result = (int)([a runModal] - NSAlertFirstButtonReturn) + 1;
+    });
+    return result;
+}
+
+// a text field; NULL when cancelled, otherwise the caller frees
+char *tbAsk(const char *title, const char *msg, const char *value) {
+    NSString *t = str(title), *m = str(msg), *v = str(value);
+    __block char *out = NULL;
+    onMain(^{
+        [NSApp activateIgnoringOtherApps:YES];
+        NSAlert *a = [NSAlert new];
+        a.messageText = t; a.informativeText = m;
+        NSTextField *f = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 0, 260, 24)];
+        f.stringValue = v;
+        a.accessoryView = f;
+        [a addButtonWithTitle:@"OK"]; [a addButtonWithTitle:@"Cancel"];
+        a.window.initialFirstResponder = f;
+        if ([a runModal] == NSAlertFirstButtonReturn) out = strdup(f.stringValue.UTF8String);
+    });
+    return out;
 }
 
 void tbOpen(const char *pathOrURL) {
@@ -235,7 +303,8 @@ char *tbAgendaJSON(void) {
             if (declined) continue;
             [events addObject:@{ @"title": e.title ?: @"(no title)", @"start": [iso stringFromDate:e.startDate],
                                  @"end": [iso stringFromDate:e.endDate], @"all_day": @(e.allDay),
-                                 @"calendar": e.calendar.title ?: @"", @"color": hex(e.calendar.CGColor), @"location": e.location ?: @"" }];
+                                 @"calendar": e.calendar.title ?: @"", @"color": hex(e.calendar.CGColor), @"location": e.location ?: @"",
+                                 @"guests": @(MAX(0, (long)e.attendees.count - 1)) }];
         }
     }
     if ([rem isEqualToString:@"granted"]) {

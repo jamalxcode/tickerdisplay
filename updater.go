@@ -133,7 +133,7 @@ func updateClicked() {
 		time.Sleep(200 * time.Millisecond)
 		os.Exit(0)
 	}
-	reloadBar()
+	reloadBars()
 	alert("Tickerbar updated", "Now at version "+version())
 }
 
