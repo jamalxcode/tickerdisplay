@@ -74,7 +74,11 @@ const (
 	kLabel
 )
 
-var transitions = [][2]string{{"wipe", "Newsroom wipe"}, {"flap", "Split-flap"}, {"push", "Push"}, {"roll", "Roll"}, {"fade", "Fade"}}
+var transitions = [][2]string{{"wipe", "Newsroom wipe"}, {"flap", "Split-flap"}, {"push", "Push"}, {"roll", "Roll"}, {"fade", "Fade"},
+	{"-", ""}, // showpieces
+	{"shatter", "Glass shatter"}, {"trivision", "Stadium tri-vision"}, {"glitch", "Glitch burst"}, {"pixels", "Pixel storm"},
+	{"cube", "3D cube"}, {"hyperspace", "Hyperspace"}, {"sweep", "Light sweep"}, {"mosaic", "Mosaic card stunt"},
+	{"curtain", "Curtain call"}, {"fireworks", "Fireworks"}}
 var alertsMenu = [][2]string{{"news", "Breaking Kuwait news"}, {"btc", "Bitcoin moves"}, {"prayer", "Prayer times"}, {"aqi", "Air quality"}, {"meeting", "Meetings"}}
 
 func buildMenu() {
@@ -98,6 +102,10 @@ func buildMenu() {
 
 	menuAdd("", "transition", "Transitions", kSub)
 	for _, t := range transitions {
+		if t[0] == "-" {
+			menuAdd("transition", "", "", kSep)
+			continue
+		}
 		menuAdd("transition", "tr:"+t[0], t[1], kCheck)
 	}
 	menuAdd("transition", "", "", kSep)

@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-16 — Ten showpiece transitions
+
+### Added
+- **Transitions:** glass shatter, stadium tri-vision, glitch burst, pixel storm, 3D cube, hyperspace, light sweep,
+  mosaic card stunt (spells the next panel), curtain call, fireworks — in the menu's **Transitions** (with a separator
+  after the classic five) and as ids in `config.json`. They live in `fx.js`.
+- On the day of Eid, National Day or New Year, the switch into **Countdowns** uses fireworks.
+- `TB.next()` in the page switches panel straight away (for trying transitions with `?transition=<id>`).
+
 ## 2026-12-16 — Visitor mode and eight visitor-friendly panels
 
 ### Added

@@ -54,9 +54,25 @@ considered and why things are the way they are · [conversation log](docs/conver
 | `countdown` | Countdowns | Flip-digit countdown to the next of Ramadan, Eid al-Fitr, Eid al-Adha, Islamic New Year, the Prophet's Birthday, Isra' & Mi'raj, National Day, Liberation Day, New Year — plus your own `countdowns` | computed locally (Umm al-Qura calendar) |
 | `skyline` | Kuwait skyline | Ambient scene: the sky follows the real sun and moon over the Kuwait Towers, Liberation Tower and Al Hamra; windows light up at night; a dhow crosses the bay | drawn in code |
 
-**Transitions** between panels (`transition` in `config.json`):
-`wipe` (default — a red newsroom bar sweeps across naming the next panel), `flap` (split-flap tiles spell the next panel),
-`push`, `roll`, `fade`. With `hourly_flap` on, the first switch after each hour uses the split-flap.
+**Transitions** between panels (tick any number in the menu's **Transitions**, or `transition` / `transitions` in `config.json`):
+
+| id | Transition |
+|---|---|
+| `wipe` | (default) a red newsroom bar sweeps across naming the next panel |
+| `flap` | split-flap tiles spell the next panel; with `hourly_flap` on, the first switch after each hour uses it |
+| `push`, `roll`, `fade` | slide sideways, roll up, cross-fade |
+| `shatter` | the panel cracks from an impact point and falls away in shards |
+| `trivision` | 18 vertical slats turn in a wave, like a stadium tri-vision billboard |
+| `glitch` | half a second of TV breakdown — colour split, tearing, static — then a clean cut |
+| `pixels` | the panel turns into LED tiles that blow away left to right |
+| `cube` | the bar is a long cube that tumbles up to the next face |
+| `hyperspace` | the panel zooms away into star streaks; the next bursts out of the centre |
+| `sweep` | a bright band of light sweeps across, revealing the next panel behind it |
+| `mosaic` | a card-stunt wave of tiles spells the next panel's name, then flips away |
+| `curtain` | red theatre curtains close, the next panel's name appears in gold, they open |
+| `fireworks` | rockets burst over the darkened bar. Also used automatically into Countdowns on Eid, National Day and New Year |
+
+Effects that break the panel into pieces (shatter, tri-vision) show the TradingView tapes as dark strips for that second.
 As a panel is revealed its numbers count up and its cells pop in one by one.
 
 **Breaking takeover** — interrupts the rotation (which pauses and resumes where it left off), each alert shown once:

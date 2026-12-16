@@ -91,6 +91,13 @@ Guess the flag, Sky tonight, Countdowns and an ambient Kuwait skyline, and **Vis
 - Wikipedia's "On this day" picks include violent events; those are filtered out since visitors see them.
 - Checked the astronomy against the real sky: Venus as the morning star in mid-December 2026, the full moon on the 24th.
 
+## 10. "More flashy and impressive transitions — ten more" → built all ten
+
+Glass shatter, stadium tri-vision, glitch burst, pixel storm, 3D cube, hyperspace, light sweep, mosaic card stunt,
+curtain call and fireworks (`fx.js`). Effects that need the old panel in pieces work on still copies of it; live
+TradingView tapes can't be copied, so they show as dark strips for that moment. Fireworks also mark the big days on
+the Countdowns panel.
+
 ## Still open
 
 - Now playing hasn't been seen with music playing yet (the first play will trigger the Automation permission prompt
