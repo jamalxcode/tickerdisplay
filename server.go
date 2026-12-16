@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"log"
 	"net/http"
+	"strings"
 	"sync"
 	"time"
 )
@@ -39,6 +40,22 @@ func noStore(h http.Handler) http.Handler {
 	})
 }
 
+// pageFiles lets through only what the page itself loads. The project folder also holds .git,
+// logs, tasks.md and the build, none of which belong on a screen.
+func pageFiles(h http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		p := r.URL.Path
+		ok := p == "/" || p == "/index.html" || p == "/stage.js" || p == "/fx.js" || p == "/panels.css" ||
+			(strings.HasPrefix(p, "/panels/") && !strings.Contains(p[1:], "/.") &&
+				(strings.HasSuffix(p, ".js") || strings.HasSuffix(p, ".json") || strings.HasSuffix(p, ".css")))
+		if !ok {
+			http.NotFound(w, r)
+			return
+		}
+		h.ServeHTTP(w, r)
+	})
+}
+
 func serve() error {
 	go refresher()
 	mux := http.NewServeMux()
@@ -56,7 +73,7 @@ func serve() error {
 		json.NewEncoder(w).Encode(items)
 	})
 	mux.HandleFunc("/config.json", configHandler)
-	mux.Handle("/", http.FileServer(http.Dir(baseDir())))
+	mux.Handle("/", pageFiles(http.FileServer(http.Dir(baseDir()))))
 	log.Printf("Ticker bar on http://%s", listenAddr)
 	return http.ListenAndServe(listenAddr, visitorGuard(noStore(mux)))
 }

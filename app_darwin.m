@@ -145,6 +145,13 @@ char *tbScreens(void) {
 
 static WKWebView *viewFor(NSString *key) { return (WKWebView *)barWindows[key].contentView; }
 
+// the whole screen, except on the main screen, where the menu bar (and Tickerbar's own menu) stays reachable
+static NSRect barFrame(NSScreen *s) {
+    NSRect f = s.frame;
+    if (s == NSScreen.screens.firstObject) f.size.height -= NSMaxY(s.frame) - NSMaxY(s.visibleFrame);
+    return f;
+}
+
 void tbShowBar(const char *key, const char *url) {
     NSString *k = str(key), *u = str(url);
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -153,7 +160,7 @@ void tbShowBar(const char *key, const char *url) {
         NSWindow *w = barWindows[k];
         if (!target) { [w orderOut:nil]; return; }
         if (!w) {
-            w = [[NSWindow alloc] initWithContentRect:target.frame styleMask:NSWindowStyleMaskBorderless
+            w = [[NSWindow alloc] initWithContentRect:barFrame(target) styleMask:NSWindowStyleMaskBorderless
                                               backing:NSBackingStoreBuffered defer:NO screen:target];
             w.releasedWhenClosed = NO;
             w.backgroundColor = NSColor.blackColor;
@@ -174,14 +181,18 @@ void tbShowBar(const char *key, const char *url) {
         }
         WKWebView *wv = viewFor(k);
         if (![wv.URL.absoluteString isEqualToString:u]) [wv loadRequest:[NSURLRequest requestWithURL:[NSURL URLWithString:u]]];
-        [w setFrame:target.frame display:YES];
+        [w setFrame:barFrame(target) display:YES];
         [w orderFrontRegardless];
     });
 }
 
+// a hidden bar's page is emptied, so it stops fetching and animating; showing it loads the page again
 void tbHideBar(const char *key) {
     NSString *k = str(key);
-    dispatch_async(dispatch_get_main_queue(), ^{ [barWindows[k] orderOut:nil]; });
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [barWindows[k] orderOut:nil];
+        [viewFor(k) loadHTMLString:@"" baseURL:nil];
+    });
 }
 void tbReload(const char *key) {
     NSString *k = str(key);
@@ -281,6 +292,13 @@ static NSString *hex(CGColorRef c) {
     return [NSString stringWithFormat:@"#%02x%02x%02x", (int)(n.redComponent * 255), (int)(n.greenComponent * 255), (int)(n.blueComponent * 255)];
 }
 
+// people invited besides you (the organiser may or may not be listed among the attendees)
+static long guests(EKEvent *e) {
+    long n = 0;
+    for (EKParticipant *a in e.attendees) if (!a.isCurrentUser && a.participantType == EKParticipantTypePerson) n++;
+    return n;
+}
+
 void tbRequestEventKit(void) {
     if (!store) store = [EKEventStore new];
     [store requestFullAccessToEventsWithCompletion:^(BOOL g, NSError *e) {
@@ -304,7 +322,7 @@ char *tbAgendaJSON(void) {
             [events addObject:@{ @"title": e.title ?: @"(no title)", @"start": [iso stringFromDate:e.startDate],
                                  @"end": [iso stringFromDate:e.endDate], @"all_day": @(e.allDay),
                                  @"calendar": e.calendar.title ?: @"", @"color": hex(e.calendar.CGColor), @"location": e.location ?: @"",
-                                 @"guests": @(MAX(0, (long)e.attendees.count - 1)) }];
+                                 @"guests": @(guests(e)) }];
         }
     }
     if ([rem isEqualToString:@"granted"]) {
