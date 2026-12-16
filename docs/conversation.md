@@ -117,6 +117,34 @@ them. The server refuses private data bar by bar. Checked on the MacBook: the ex
 visitor mode; visitor bars and unknown bars get 403 for calendar, music and system data, and a browser without a bar
 key does not. The menu, the new-bar question and Rename need a click and haven't been tried yet.
 
+## 13. Two code reviews
+
+**"Review the code for bugs"** found eight problems. The worst were these:
+- a crash when Now playing was asked for twice at once,
+- the server handing out the whole project folder, including an old copy of the calendar,
+- the visitor guard ignoring capital letters,
+- a failed transition stopping the rotation.
+
+All are fixed.
+
+**"…for robustness, fault tolerance, recovering and preserving its main function"** looked at what happens when
+things go wrong, and fixed:
+- duplicate background jobs on server retries,
+- panics that quit the app,
+- an AppleScript that could freeze the main thread,
+- files written in place,
+- updates that could leave the page and app out of step,
+- no time limits on git, the update script and system tools.
+
+It also added crash restart through launchd, a watchdog for each bar, a last good `config.json`, and retries in the
+page. Each was tested by causing the failure on the MacBook:
+- the app killed with a crash signal came back in 1 second;
+- a second copy quit;
+- `pkill` stopped it for good;
+- a typo in `config.json` kept the bars going;
+- with port 8787 held by another server at start-up, the server waited for it and the watchdog brought the bar back
+  2 minutes later.
+
 ## Still open
 
 - Now playing hasn't been seen with music playing yet (the first play will trigger the Automation permission prompt

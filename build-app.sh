@@ -52,5 +52,10 @@ cat > "$BUILD/Contents/Info.plist" <<PLIST
 PLIST
 codesign --force --sign - --identifier com.tickerbar.app "$BUILD" >/dev/null 2>&1 || echo "warning: codesign failed"
 
-rm -rf "$APP" && ditto "$BUILD" "$APP" || { echo "Couldn't install to $APP"; exit 1; }
+# copy in next to the old app, then swap: there is always a complete Tickerbar.app in place
+rm -rf "$APP.new" "$APP.old"
+ditto "$BUILD" "$APP.new" || { rm -rf "$APP.new"; echo "Couldn't install to $APP"; exit 1; }
+[[ -e "$APP" ]] && { mv "$APP" "$APP.old" || { rm -rf "$APP.new"; echo "Couldn't replace $APP"; exit 1; }; }
+mv "$APP.new" "$APP" || { mv "$APP.old" "$APP"; echo "Couldn't install to $APP"; exit 1; }
+rm -rf "$APP.old"
 echo "REBUILT $APP"

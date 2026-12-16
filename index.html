@@ -121,8 +121,33 @@ function loadTape(inner, r) {
   }, 10000);
 }
 
+// the config, retried until the server answers (it may still be starting, or busy after a wake)
+async function getConfig() {
+  for (let i = 0; ; i++) {
+    try {
+      const r = await fetch('config.json', { cache: 'no-store' });
+      if (r.ok) {
+        const c = await r.json();
+        if (c && typeof c === 'object') return c;
+      }
+    } catch (e) { /* not up yet */ }
+    if (i === 2) document.getElementById('track').innerHTML = '<span class="empty">Waiting for Tickerbar…</span>';
+    await new Promise(r => setTimeout(r, Math.min(30000, 1000 * 2 ** Math.min(i, 5))));
+  }
+}
+
+// when the network comes back, start fresh (live tapes don't reconnect on their own) — at most every 10 minutes
+addEventListener('online', () => {
+  const last = +sessionStorage.getItem('tb-online-reload') || 0;
+  if (Date.now() - last < 600e3) return;
+  sessionStorage.setItem('tb-online-reload', Date.now());
+  setTimeout(() => location.reload(), 8000);
+});
+
 async function main() {
-  const cfg = await (await fetch('config.json', { cache: 'no-store' })).json();
+  const cfg = await getConfig();
+  cfg.rows = Array.isArray(cfg.rows) ? cfg.rows : [];
+  cfg.clocks = Array.isArray(cfg.clocks) ? cfg.clocks : [];
   // shared with stage.js and panels/*.js
   window.TB = { cfg, hooks: { news: [], btc: [] },
     load: src => new Promise((ok, fail) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = fail; document.head.appendChild(s); }) };

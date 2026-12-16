@@ -171,6 +171,11 @@ different displays per bar, and visitor mode during meetings with guests.
   it doesn't know is treated as a visitor bar.
 - **Safe by default.** A bar Tickerbar hasn't seen is a visitor bar until you say otherwise — plugging in a screen
   should never put your calendar in front of a guest.
+- **Recovering instead of stopping.** The bar is only useful when it's on screen, so every layer recovers by itself:
+  launchd restarts the app after a crash (a clean exit — Quit, SIGTERM — doesn't count), background jobs restart
+  after a panic, the pages check in and are reloaded or rebuilt when they go quiet (not while the displays sleep,
+  when pages are throttled anyway), and a broken `config.json` falls back to the last version that parsed.
+- **Fail safe on privacy.** When state is lost (a damaged settings file, an unknown bar), the answer is visitor mode.
 - **Menu choices apart from `config.json`.** They live in Application Support, so updates from GitHub never collide
   with what you picked on each Mac.
 

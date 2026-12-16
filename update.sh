@@ -11,6 +11,16 @@ export PATH="/opt/homebrew/bin:/usr/local/go/bin:/usr/local/bin:$PATH"
 # back it up, take GitHub's version, and re-rank the crypto again after updating.
 CHANGED=$(git status --porcelain --untracked-files=no)
 REFRESH_LISTS=""
+BEFORE=$(git rev-parse HEAD)
+# if anything below fails, put this folder back exactly as it was (code and config), so the page
+# and the running app always match
+fail() {
+  echo "$1"
+  git merge --abort 2>/dev/null
+  [[ "$(git rev-parse HEAD)" != "$BEFORE" ]] && git reset -q --keep "$BEFORE" && echo "Rolled back to ${BEFORE:0:7}"
+  [[ -n "$REFRESH_LISTS" && -f config.before-update.json ]] && cp config.before-update.json config.json
+  exit 1
+}
 if [[ "$CHANGED" == " M config.json" ]]; then
   cp config.json config.before-update.json
   git checkout -- config.json
@@ -19,19 +29,18 @@ if [[ "$CHANGED" == " M config.json" ]]; then
 elif [[ -n "$CHANGED" ]]; then
   echo "Local changes in $DIR — commit or stash them first:"; echo "$CHANGED"; exit 1
 fi
-git fetch --prune origin || exit 1
+git fetch --prune origin || fail "Couldn't reach GitHub"
 FROM_APP=""
 [[ "$1" == "--from-app" ]] && { FROM_APP=1; shift; }
-[[ -n "$1" ]] && { git switch "$1" 2>/dev/null || git switch -c "$1" --track "origin/$1" || exit 1; }
+[[ -n "$1" ]] && { git switch "$1" 2>/dev/null || git switch -c "$1" --track "origin/$1" || fail "No branch $1"; BEFORE=$(git rev-parse HEAD); }
 BRANCH=$(git branch --show-current)
-BEFORE=$(git rev-parse HEAD)
-git merge --ff-only "origin/$BRANCH" || { echo "Can't fast-forward $BRANCH to origin/$BRANCH"; exit 1; }
+git merge --ff-only "origin/$BRANCH" || fail "Can't fast-forward $BRANCH to origin/$BRANCH"
 AFTER=$(git rev-parse HEAD)
 [[ "$BEFORE" == "$AFTER" ]] && echo "Already up to date ($BRANCH @ ${AFTER:0:7})" \
   || { echo "Updated $BRANCH: ${BEFORE:0:7} → ${AFTER:0:7}"; git log --oneline "$BEFORE..$AFTER"; }
 
 # rebuild the app if its code changed; the page and panels are served live from this folder
-OUT=$("$DIR/build-app.sh") || { echo "$OUT"; echo "Build failed"; exit 1; }
+OUT=$("$DIR/build-app.sh") || { echo "$OUT"; fail "Build failed — nothing changed"; }
 echo "$OUT"
 [[ -n "$REFRESH_LISTS" ]] && { "$DIR/tickerbar" update-lists || cp config.before-update.json config.json; }
 [[ -n "$FROM_APP" ]] && exit 0

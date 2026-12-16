@@ -6,6 +6,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	"log"
 	"os"
@@ -13,6 +14,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 )
 
@@ -24,7 +26,9 @@ var upd struct {
 }
 
 func git(args ...string) (string, error) {
-	cmd := exec.Command("/usr/bin/git", append([]string{"-C", baseDir()}, args...)...)
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute) // no network mustn't hang the menu
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "/usr/bin/git", append([]string{"-C", baseDir()}, args...)...)
 	out, err := cmd.CombinedOutput()
 	return strings.TrimSpace(string(out)), err
 }
@@ -129,7 +133,11 @@ func updateClicked() {
 	if strings.Contains(out, "REBUILT ") {
 		// a new Tickerbar.app was installed: start it and step aside
 		log.Printf("update installed a new app; restarting")
-		exec.Command("/bin/sh", "-c", fmt.Sprintf("sleep 1; /usr/bin/open -n %q", appPath())).Start()
+		// its own process group, so it outlives this copy even under launchd
+		restart := exec.Command("/bin/sh", "-c", fmt.Sprintf("sleep 1; /bin/launchctl kickstart gui/%d/%s 2>/dev/null || /usr/bin/open -n %q",
+			os.Getuid(), loginLabel, appPath()))
+		restart.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+		restart.Start()
 		time.Sleep(200 * time.Millisecond)
 		os.Exit(0)
 	}
@@ -138,7 +146,9 @@ func updateClicked() {
 }
 
 func runUpdate() (string, error) {
-	cmd := exec.Command("/bin/zsh", baseDir()+"/update.sh", "--from-app")
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Minute)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "/bin/zsh", baseDir()+"/update.sh", "--from-app")
 	cmd.Dir = baseDir()
 	cmd.Env = append(os.Environ(), "PATH=/opt/homebrew/bin:/usr/local/go/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin")
 	var buf bytes.Buffer

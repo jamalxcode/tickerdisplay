@@ -176,8 +176,7 @@
         if (!forced && cfg.hourly_flap !== false && hour !== lastHour) style = 'flap';
         if (!forced && TB.festive && to.id === 'countdown' && TRANSITIONS.fireworks) style = 'fireworks';   // Eid, National Day, New Year
         lastHour = hour;
-        to.onShow && to.onShow(to.el);
-        TB.countUp(to.el);        // numbers count and cells pop in while the panel is being revealed
+        try { to.onShow && to.onShow(to.el); TB.countUp(to.el); } catch (e) { console.error(to.id, 'show', e); }        // numbers count and cells pop in while the panel is being revealed
         if (first) { Object.values(panels).forEach(p => p.el.classList.toggle('on', p === to)); }
         else {
           // a transition that fails or never finishes (e.g. animation frames paused) must not stop the rotation
@@ -188,7 +187,7 @@
           stage.style.perspective = '';
         }
         from.el.classList.remove('on'); reset(from.el); reset(to.el); to.el.classList.add('on');
-        from.onHide && from.onHide(from.el);
+        try { from.onHide && from.onHide(from.el); } catch (e) { console.error(from.id, 'hide', e); }
         current = to.id;
       }
       const secs = modes[idx].seconds;
@@ -197,14 +196,19 @@
     } finally { busy = false; }
   }
 
+  // heartbeat: tells Tickerbar this bar's rotation is alive; if it stops, the app reloads the page
+  let lastTick = Date.now();
+  setInterval(() => { if (Date.now() - lastTick < 10000) fetch('/alive', { cache: 'no-store' }).catch(() => {}); }, 20000);
+
   // the progress line and the switch, checked 5x a second (paused during a takeover)
   setInterval(() => {
+    lastTick = Date.now();
     if (breakingUp) return;
     const p = nextAt === Infinity ? 0 : Math.min(1, (Date.now() - startedAt) / (nextAt - startedAt));
     progress.style.width = (p * 100).toFixed(2) + '%';
     if (Date.now() >= nextAt) advance();
     const cp = panels[current];
-    if (cp && cp.tick) cp.tick(cp.el);
+    if (cp && cp.tick) try { cp.tick(cp.el); } catch (e) { console.error(cp.id, 'tick', e); }
   }, 200);
 
   // ---------- breaking takeover ----------

@@ -15,7 +15,9 @@ char *tbScreens(void);                                        // JSON [{key, nam
 void tbShowBar(const char *key, const char *url);             // full-screen web view on that display (one per bar)
 void tbHideBar(const char *key);
 void tbLoad(const char *key, const char *url);
-void tbReload(const char *key);                               // "" reloads every bar
+void tbReload(const char *key);
+void tbRecreateBar(const char *key);                          // new window + web view next time it's shown
+int tbOtherInstance(void);                                    // pid of another running Tickerbar, or 0                               // "" reloads every bar
 void tbEval(const char *key, const char *js);                 // run JavaScript in that bar's page
 
 void tbAlert(const char *title, const char *msg);
