@@ -81,6 +81,7 @@ func buildMenu() {
 	menuAdd("", "status", "Tickerbar", kLabel)
 	menuAdd("", "", "", kSep)
 	menuAdd("", "toggle-bar", "Hide Bar", kAction)
+	menuAdd("", "visitor", "Visitor Mode — hide private info", kCheck)
 	menuAdd("", "reload", "Reload Bar", kAction)
 	menuAdd("", "", "", kSep)
 
@@ -113,6 +114,7 @@ func buildMenu() {
 	menuAdd("", "screens", "Show On", kSub)
 	buildScreenMenu()
 	menuAdd("", "", "", kSep)
+	showVisitorState()
 
 	menuAdd("", "update", "Check for Updates…", kAction)
 	menuAdd("", "login", "Open at Login", kCheck)
@@ -189,12 +191,37 @@ func placeBar() {
 		menuSet("toggle-bar", "Hide Bar", true)
 	default:
 		with(func(c ...*C.char) { C.tbShowBar(c[0], c[1]) }, barURL, currentScreen)
-		menuSet("status", "Showing on "+currentScreen, false)
+		status := "Showing on " + currentScreen
+		if visitorMode() {
+			status += " · Visitor Mode"
+		}
+		menuSet("status", status, false)
 		menuSet("toggle-bar", "Hide Bar", true)
 	}
 }
 
 func reloadBar() { C.tbReload() }
+
+// showVisitorState greys out the private displays in the menu while visitor mode is on.
+func showVisitorState() {
+	on := visitorMode()
+	allowed := visitorPanels()
+	for _, id := range panelIDs() {
+		title := panelTitles[id]
+		if title == "" {
+			title = id
+		}
+		hidden := on && !slices.Contains(allowed, id)
+		if hidden {
+			title += " — not shown to visitors"
+		}
+		menuSet("panel:"+id, title, !hidden)
+	}
+	menuSet("visitor", "", getSettings().VisitorMode || !on) // forced on by config.json: can't untick here
+	if currentScreen != "" {
+		placeBar()
+	}
+}
 
 //export goMenuClicked
 func goMenuClicked(cid *C.char) {
@@ -204,6 +231,10 @@ func goMenuClicked(cid *C.char) {
 		changeSettings(func(s *Settings) { s.BarHidden = !s.BarHidden })
 		placeBar()
 	case id == "reload":
+		reloadBar()
+	case id == "visitor":
+		changeSettings(func(s *Settings) { s.VisitorMode = !s.VisitorMode })
+		showVisitorState()
 		reloadBar()
 	case strings.HasPrefix(id, "panel:"):
 		changeSettings(func(s *Settings) { s.HiddenPanels = toggle(s.HiddenPanels, strings.TrimPrefix(id, "panel:")) })
@@ -272,6 +303,8 @@ func goMenuState(cid *C.char) C.int {
 		return b(strings.TrimPrefix(id, "scr:") == s.Screen)
 	case id == "login":
 		return b(loginItemOn())
+	case id == "visitor":
+		return b(visitorMode())
 	}
 	return -1
 }

@@ -1,5 +1,23 @@
 # Changelog
 
+## 2026-12-16 — Visitor mode and eight visitor-friendly panels
+
+### Added
+- **Visitor mode** (menu: *Visitor Mode — hide private info*) for a bar that faces visitors. Only visitor-friendly panels
+  are shown; Calendar, To do, Now playing and Your Mac are refused by the server itself, and the meeting alert is off.
+  `config.json`: `visitor_mode`, `visitor_panels`.
+- **On this day** — history on today's date from Wikipedia, Kuwait's first, with grim events filtered out.
+- **Word of the day** — Arabic ↔ English: Gulf words, English words from Arabic, stars with Arabic names.
+- **Earth right now** — dot-matrix world map lit by the real sun, city lights at night, next sunset/sunrise.
+- **Earthquakes** — the last 24 hours from USGS on the map, strongest and nearest listed.
+- **Guess the flag** — four-choice quiz with a countdown and an Arabic + capital reveal.
+- **Sky tonight** — moon phase and rise/set, visible planets and where to look, Hijri date and next month.
+- **Countdowns** — Ramadan, both Eids, Islamic New Year, National & Liberation Day, New Year, plus your own (`countdowns`).
+- **Kuwait skyline** — an ambient scene following the real sun and moon over the city's landmarks.
+
+### Fixed
+- Panels that load something first (a map) are no longer skipped on the first round.
+
 ## 2026-12-15 — Tickerbar.app, a menu bar app
 
 **Upgrading from the Brave version:** `git checkout -- config.json && git switch main && git pull && ./install.sh` —
