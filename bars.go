@@ -72,7 +72,7 @@ func looksLikeBar(sc screenInfo) bool {
 	if cfg, err := loadConfig(); err == nil && cfg.DisplayName != "" {
 		want = cfg.DisplayName
 	}
-	return !sc.Main && (strings.Contains(sc.Name, want) || (sc.H > 0 && sc.W/sc.H >= 2.5))
+	return strings.Contains(sc.Name, want) || (!sc.Main && sc.H > 0 && sc.W/sc.H >= 2.5)
 }
 
 func freeNum(bars map[string]Bar) int {

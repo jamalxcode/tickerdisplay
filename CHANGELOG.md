@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-12-16 — Review fixes
+
+### Fixed
+- **Crash:** two requests for Now playing at once could crash the app (both wrote into the same shared data).
+- **Files on show:** the server handed out anything in the project folder (`.git`, logs, an old calendar copy from the
+  former helper, the app binary). It now serves only the page's own files.
+- **Visitor guard and letter case:** `/Tasks.md` or `/AGENDA` slipped past it, since the Mac's disk ignores case.
+- **Stuck rotation:** a transition that failed left its overlay on screen and was retried five times a second; one
+  that never finished stopped the rotation. Now it gives up after 9 seconds, tidies up and moves on.
+- **Test alert repeating:** after *Show a Test Alert*, every later reload showed it again.
+- **Bar as main screen:** a bar named like the LC0801 was ignored when macOS made it the main screen; now it's used,
+  leaving the menu bar (and Tickerbar's menu) uncovered.
+- **Hidden bars kept working:** a hidden, unplugged or unused bar's page kept fetching data and animating out of
+  sight; it's now emptied until shown again.
+- **Meeting switch:** guests are counted as the invited people other than you, so meetings you organise count too.
+
 ## 2026-12-16 — Several bars on one Mac
 
 ### Added

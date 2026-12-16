@@ -208,8 +208,9 @@ func forcedVisitor() bool {
 func visitorGuard(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if requestVisitor(r) {
+			path := strings.ToLower(r.URL.Path) // the Mac's disk ignores case: /Tasks.md is tasks.md
 			for _, p := range privatePaths {
-				if r.URL.Path == p || (strings.HasSuffix(p, "/") && strings.HasPrefix(r.URL.Path, p)) {
+				if path == p || strings.TrimSuffix(path, "/") == p || (strings.HasSuffix(p, "/") && strings.HasPrefix(path, p)) {
 					w.Header().Set("Content-Type", "application/json")
 					w.WriteHeader(http.StatusForbidden)
 					w.Write([]byte(`{"visitor_mode":true}`))

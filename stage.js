@@ -179,7 +179,14 @@
         to.onShow && to.onShow(to.el);
         TB.countUp(to.el);        // numbers count and cells pop in while the panel is being revealed
         if (first) { Object.values(panels).forEach(p => p.el.classList.toggle('on', p === to)); }
-        else { await (TRANSITIONS[style] || TRANSITIONS.wipe)(from.el, to.el, to); }
+        else {
+          // a transition that fails or never finishes (e.g. animation frames paused) must not stop the rotation
+          try { await Promise.race([(TRANSITIONS[style] || TRANSITIONS.wipe)(from.el, to.el, to), sleep(9000)]); }
+          catch (e) { console.error('transition', style, e); }
+          stage.querySelectorAll('.fx-layer, .flap-board').forEach(n => n.remove());
+          wipeBar.style.display = 'none';
+          stage.style.perspective = '';
+        }
         from.el.classList.remove('on'); reset(from.el); reset(to.el); to.el.classList.add('on');
         from.onHide && from.onHide(from.el);
         current = to.id;
@@ -319,8 +326,12 @@
     if (!modes.length) modes = [{ id: 'markets', seconds: 0 }];
     await advance(true);
     // ?breaking=test shows a sample takeover
-    if (new URLSearchParams(location.search).get('breaking') === 'test') setTimeout(() => TB.alert({
-      tag: 'BREAKING', tag2: 'KUWAIT', kicker: 'Test · just now', head: 'This is what a breaking headline looks like on the bar',
-    }), 3000);
+    const q = new URLSearchParams(location.search);
+    if (q.get('breaking') === 'test') {
+      q.delete('breaking'); history.replaceState(null, '', '?' + q);   // shown once, not again on every reload
+      setTimeout(() => TB.alert({
+        tag: 'BREAKING', tag2: 'KUWAIT', kicker: 'Test · just now', head: 'This is what a breaking headline looks like on the bar',
+      }), 3000);
+    }
   })();
 })();

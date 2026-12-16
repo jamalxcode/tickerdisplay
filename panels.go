@@ -339,9 +339,14 @@ func panelHandlers(mux *http.ServeMux) {
 		}
 		if p, _ := m["playing"].(bool); p {
 			if art, _ := m["art"].(string); art == "" {
+				out := make(map[string]any, len(m)+1) // a copy: the cached map is shared by every request
+				for k, x := range m {
+					out[k] = x
+				}
 				a, _ := m["artist"].(string)
 				al, _ := m["album"].(string)
-				m["art"] = coverArt(a, al)
+				out["art"] = coverArt(a, al)
+				m = out
 			}
 		}
 		writeJSON(w, m)
