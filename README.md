@@ -212,8 +212,9 @@ Most things are in the menu. From the project folder:
 ./tickerbar serve          # only the server, for working on the page in a normal browser
 ```
 
-The app finds the bar display by name (`display_name` in `config.json`, default `LC0801`), moves the bar when
-displays are plugged in or rearranged, and reloads it when the Mac or the display wakes.
+The app finds bar displays by name (`display_name` in `config.json`, default `LC0801`) or shape (see
+*Several bars*), follows them when displays are plugged in or rearranged, and reloads them when the Mac or the
+displays wake. `./stop.sh` (or Quit) stops it for good; a crash doesn't — see *When something goes wrong*.
 
 ### Testing a panel
 
@@ -223,6 +224,8 @@ Open these in any browser while Tickerbar runs:
 - `http://localhost:8787/?transition=flap` — use one transition for every switch; then run `TB.next()` in the
   browser's console to switch straight away instead of waiting
 - `http://localhost:8787/?breaking=test` — show a sample breaking takeover after 3 seconds
+- `http://localhost:8787/?bar=<key>` — see the page exactly as that bar does, visitor rules included (the keys are in
+  `settings.json` under `bars`; an unknown key behaves as a visitor bar)
 
 ## Setting up the display
 
@@ -253,7 +256,8 @@ macOS remembers the rotation for that display.
 | `clocks` | Small clocks in the status bar |
 | `news`, `news_priority`, `news_general_max`, `news_max_age_hours` | RSS sources, region tiers, limits |
 
-The page reads `config.json` (with your menu choices applied) when it loads: choose **Reload Bar** after editing. Scroll speed of the
+The page reads `config.json` (with your menu choices applied) when it loads: choose **Reload Bars** after editing.
+A mistake in the file doesn't blank the bars: they keep the last version that worked, and Tickerbar tells you the line. Scroll speed of the
 news crawl is `--news-speed` at the top of `index.html`.
 
 **Tasks without Reminders:** create `tasks.md` in this folder with lines like `- [ ] Call the bank`; open items show on the To do panel (it's git-ignored).
@@ -266,12 +270,14 @@ command-line tool in this folder (`serve`, `update-lists`).
 | Piece | Role |
 |---|---|
 | `app.go`, `settings.go`, `updater.go`, `icon.go` | The menu bar app: menu, your choices, updates, open at login, and the icons (drawn in code after the bar on the desk) |
+| `bars.go` | Several bars: recognising each display, numbers, names, roles, the new-bar question, per-bar privacy and the meeting switch |
+| `robust.go` | Staying up: restarting jobs after a panic, files written in one step, the last good `config.json`, the log, and the bar watchdog |
 | `app_darwin.m`, `app.h` | The small Objective-C part (via cgo): the menu bar item, the full-screen bar window (a WebKit view), Calendar/Reminders (EventKit) and Spotify/Music (AppleScript) |
-| `main.go`, `server.go`, `news.go`, `info.go`, `panels.go`, `lists.go` | The local server on `127.0.0.1:8787`, running inside the app. Fetches news, weather, prices, flights and Mac stats in the background and serves them to the page as JSON |
-| `index.html`, `stage.js`, `panels/*.js`, `panels.css` | The display: a web page. `stage.js` runs the rotation, transitions and takeovers; each panel is one file in `panels/`. The app serves these live from this folder, so page changes need only **Reload Bar** |
+| `main.go`, `server.go`, `news.go`, `info.go`, `panels.go`, `fun.go`, `lists.go` | The local server on `127.0.0.1:8787`, running inside the app. Fetches news, weather, prices, flights and Mac stats in the background and serves them to the page as JSON |
+| `index.html`, `stage.js`, `fx.js`, `panels/*.js`, `panels.css` | The display: a web page. `stage.js` runs the rotation, the classic transitions and takeovers; `fx.js` the ten showpiece transitions; each panel is one file in `panels/`. The app serves these live from this folder (and nothing else from it), so page changes need only **Reload Bars** |
 | `build-app.sh`, `install.sh`, `update.sh`, `stop.sh` | Build and install the app (rebuilt only when its code changes), update from GitHub, quit |
 
-Server endpoints: `/news`, `/info` (weather, air, prayer), `/system`, `/markets`, `/btc`, `/fx`, `/agenda` (calendar,
+Server endpoints: `/config.json` (with your menu choices and the asking bar's rules applied), `/alive` (bar heartbeats), `/news`, `/info` (weather, air, prayer), `/system`, `/markets`, `/btc`, `/fx`, `/agenda` (calendar,
 reminders, tasks), `/music`, `/flights`, `/quakes`, `/onthisday`, `/geo/land` (world outlines, cached in Application Support).
 `panels/geo.js` holds the shared dot-matrix map and the sun / moon / planet calculations.
 

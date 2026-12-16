@@ -128,6 +128,14 @@ Ten suggestions (asked again, simpler), all built: numbered bars, an Identify bu
 start as visitor bars, a question when a bar is plugged in, remembered choices, a 🔒/👁 corner icon, same or
 different displays per bar, and visitor mode during meetings with guests.
 
+## Round 8 — "Review the code", twice
+
+Not ideas this time but two reviews of what was built. The first looked for bugs and found a crash, private files
+reachable through the local server, a case-sensitivity hole in the visitor guard and a rotation that could stall.
+The second asked what happens when things go wrong — crashes, hangs, a typo in `config.json`, a busy port, no
+network, a failed update — and made each one recover by itself (see *Recovering instead of stopping* below and the
+README's *When something goes wrong*).
+
 ## Decisions and trade-offs
 
 - **Free data, no API keys.** Every source works without signing up: Open-Meteo, Aladhan, Binance, Coinbase,
@@ -189,3 +197,5 @@ different displays per bar, and visitor mode during meetings with guests.
 - Claude Code session monitor (flash the bar when an agent needs input)
 - The parked visitor ideas from Round 5 — trivia countdown and the welcome board are the strongest next picks
 - Watching the new transitions on the real bar and tuning their timing
+- Signing the app with a Developer ID, so macOS stops asking for Calendar access again after each rebuild
+- An "intensity" mix for transitions: calm ones most of the time, a showpiece now and then
