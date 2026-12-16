@@ -284,6 +284,31 @@
   }
 
   // ---------- load the panels, then start ----------
+  // ---------- which bar this is (several bars on one Mac) ----------
+  const bar = cfg.bar, BAR_COLORS = ['#e5243b', '#2f7bff', '#22c55e', '#ffb020', '#a855f7', '#14b8a6'];
+  const barColor = () => BAR_COLORS[(((bar && bar.num) || 1) - 1) % BAR_COLORS.length];
+  if (bar) {   // the corner icon: 🔒 your bar, 👁 a visitor bar
+    const b = document.createElement('div');
+    b.className = 'barbadge ' + (bar.visitor ? 'vis' : 'mine');
+    b.innerHTML = `<i>${bar.visitor ? '👁' : '🔒'}</i>` + (bar.several ? `<b style="background:${barColor()}">${bar.num}</b>` : '');
+    document.querySelector('.status').appendChild(b);
+  }
+  // Identify Bars: the number, name and role across the whole bar for a few seconds (0 takes it away)
+  let idTimer;
+  TB.identify = seconds => {
+    document.querySelectorAll('.identify').forEach(e => e.remove());
+    clearTimeout(idTimer);
+    if (!bar || !seconds) return;
+    const role = bar.meeting ? '👁 Visitors — a meeting with guests is on' : bar.visitor ? '👁 For visitors — private info hidden'
+      : bar.role === 'off' ? 'Not used' : '🔒 For you — everything shown';
+    const o = document.createElement('div');
+    o.className = 'identify';
+    o.style.setProperty('--bc', barColor());
+    o.innerHTML = `<div class="num">${bar.num}</div><div class="txt"><div class="nm">${TB.esc(bar.name)}</div><div class="rl">${role}</div></div>`;
+    document.body.appendChild(o);
+    idTimer = setTimeout(() => o.remove(), seconds * 1000);
+  };
+
   (async () => {
     const ids = [...new Set(modes.map(m => m.id))].filter(id => id !== 'markets');
     if (!ids.includes('today') && (B.prayer_minutes > 0 || B.aqi > 0)) ids.push('today');   // its alerts still run

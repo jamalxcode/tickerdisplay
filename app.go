@@ -29,9 +29,7 @@ import (
 // AppKit must run on the main thread: keep the main goroutine there.
 func init() { runtime.LockOSThread() }
 
-const barURL = "http://127.0.0.1:8787/"
-
-var currentScreen string // the display the bar is on ("" when none)
+const barBase = "http://127.0.0.1:8787/"
 
 func cs(s string) *C.char { return C.CString(s) }
 
@@ -84,21 +82,13 @@ var alertsMenu = [][2]string{{"news", "Breaking Kuwait news"}, {"btc", "Bitcoin 
 func buildMenu() {
 	menuAdd("", "status", "Tickerbar", kLabel)
 	menuAdd("", "", "", kSep)
-	menuAdd("", "toggle-bar", "Hide Bar", kAction)
-	menuAdd("", "visitor", "Visitor Mode — hide private info", kCheck)
-	menuAdd("", "reload", "Reload Bar", kAction)
+	menuAdd("", "bars", "Bars", kSub)
+	menuAdd("", "toggle-bar", "Hide Bars", kAction)
+	menuAdd("", "reload", "Reload Bars", kAction)
 	menuAdd("", "", "", kSep)
 
 	menuAdd("", "displays", "Displays", kSub)
-	for _, id := range panelIDs() {
-		title := panelTitles[id]
-		if title == "" {
-			title = id
-		}
-		menuAdd("displays", "panel:"+id, title, kCheck)
-	}
-	menuAdd("displays", "", "", kSep)
-	menuAdd("displays", "panels-all", "Show All", kAction)
+	buildMenuPanels()
 
 	menuAdd("", "transition", "Transitions", kSub)
 	for _, t := range transitions {
@@ -118,11 +108,7 @@ func buildMenu() {
 	}
 	menuAdd("alerts", "", "", kSep)
 	menuAdd("alerts", "al-test", "Show a Test Alert", kAction)
-
-	menuAdd("", "screens", "Show On", kSub)
-	buildScreenMenu()
 	menuAdd("", "", "", kSep)
-	showVisitorState()
 
 	menuAdd("", "update", "Check for Updates…", kAction)
 	menuAdd("", "login", "Open at Login", kCheck)
@@ -133,101 +119,37 @@ func buildMenu() {
 	menuAdd("", "quit", "Quit Tickerbar", kAction)
 }
 
-type screenInfo struct {
-	Name string  `json:"name"`
-	Main bool    `json:"main"`
-	W    float64 `json:"w"`
-	H    float64 `json:"h"`
+// the Displays menu: what every bar shows (or, when each bar has its own, a pointer to the Bars menu)
+func buildMenuPanels() {
+	with(func(c ...*C.char) { C.tbMenuClear(c[0]) }, "displays")
+	if getSettings().PanelsPerBar {
+		menuAdd("displays", "", "Each bar has its own — see Bars", kLabel)
+		return
+	}
+	for _, id := range panelIDs() {
+		menuAdd("displays", "panel:"+id, panelTitle(id), kCheck)
+	}
+	menuAdd("displays", "", "", kSep)
+	menuAdd("displays", "panels-all", "Show All", kAction)
+	showVisitorState()
 }
 
-func screens() []screenInfo {
-	var out []screenInfo
-	takeJSON(C.tbScreens(), &out)
-	return out
-}
-
-func buildScreenMenu() {
-	with(func(c ...*C.char) { C.tbMenuClear(c[0]) }, "screens")
-	menuAdd("screens", "scr:", "Automatic (LC0801 or the widest other screen)", kCheck)
-	menuAdd("screens", "", "", kSep)
-	for _, s := range screens() {
-		menuAdd("screens", "scr:"+s.Name, fmt.Sprintf("%s — %.0f×%.0f", s.Name, s.W, s.H), kCheck)
-	}
-}
-
-// pickScreen: the chosen display, else one named like the bar (config display_name, default
-// LC0801), else the widest screen that isn't the main one.
-func pickScreen() string {
-	all := screens()
-	s := getSettings()
-	if s.Screen != "" {
-		for _, sc := range all {
-			if sc.Name == s.Screen {
-				return sc.Name
-			}
-		}
-	}
-	want := "LC0801"
-	if cfg, err := loadConfig(); err == nil && cfg.DisplayName != "" {
-		want = cfg.DisplayName
-	}
-	for _, sc := range all {
-		if strings.Contains(sc.Name, want) {
-			return sc.Name
-		}
-	}
-	best, ratio := "", 0.0
-	for _, sc := range all {
-		if !sc.Main && sc.H > 0 && sc.W/sc.H > ratio {
-			best, ratio = sc.Name, sc.W/sc.H
-		}
-	}
-	return best
-}
-
-func placeBar() {
-	s := getSettings()
-	currentScreen = pickScreen()
-	switch {
-	case s.BarHidden:
-		C.tbHideBar()
-		menuSet("status", "Bar hidden", false)
-		menuSet("toggle-bar", "Show Bar", true)
-	case currentScreen == "":
-		C.tbHideBar()
-		menuSet("status", "Bar display not connected", false)
-		menuSet("toggle-bar", "Hide Bar", true)
-	default:
-		with(func(c ...*C.char) { C.tbShowBar(c[0], c[1]) }, barURL, currentScreen)
-		status := "Showing on " + currentScreen
-		if visitorMode() {
-			status += " · Visitor Mode"
-		}
-		menuSet("status", status, false)
-		menuSet("toggle-bar", "Hide Bar", true)
-	}
-}
-
-func reloadBar() { C.tbReload() }
-
-// showVisitorState greys out the private displays in the menu while visitor mode is on.
+// showVisitorState marks the displays that visitor bars leave out.
 func showVisitorState() {
-	on := visitorMode()
+	if getSettings().PanelsPerBar {
+		return
+	}
+	anyVisitor := false
+	for _, key := range shownBars() {
+		anyVisitor = anyVisitor || barVisitor(key)
+	}
 	allowed := visitorPanels()
 	for _, id := range panelIDs() {
-		title := panelTitles[id]
-		if title == "" {
-			title = id
+		t := panelTitle(id)
+		if anyVisitor && !slices.Contains(allowed, id) {
+			t += " — not on visitor bars"
 		}
-		hidden := on && !slices.Contains(allowed, id)
-		if hidden {
-			title += " — not shown to visitors"
-		}
-		menuSet("panel:"+id, title, !hidden)
-	}
-	menuSet("visitor", "", getSettings().VisitorMode || !on) // forced on by config.json: can't untick here
-	if currentScreen != "" {
-		placeBar()
+		menuSet("panel:"+id, t, true)
 	}
 }
 
@@ -235,21 +157,18 @@ func showVisitorState() {
 func goMenuClicked(cid *C.char) {
 	id := C.GoString(cid)
 	switch {
+	case barsMenuClicked(id):
 	case id == "toggle-bar":
-		changeSettings(func(s *Settings) { s.BarHidden = !s.BarHidden })
-		placeBar()
+		changeSettings(func(s *Settings) { s.BarsHidden = !s.BarsHidden })
+		placeBars()
 	case id == "reload":
-		reloadBar()
-	case id == "visitor":
-		changeSettings(func(s *Settings) { s.VisitorMode = !s.VisitorMode })
-		showVisitorState()
-		reloadBar()
+		reloadBars()
 	case strings.HasPrefix(id, "panel:"):
 		changeSettings(func(s *Settings) { s.HiddenPanels = toggle(s.HiddenPanels, strings.TrimPrefix(id, "panel:")) })
-		reloadBar()
+		reloadBars()
 	case id == "panels-all":
 		changeSettings(func(s *Settings) { s.HiddenPanels = nil })
-		reloadBar()
+		reloadBars()
 	case strings.HasPrefix(id, "tr:"):
 		t := strings.TrimPrefix(id, "tr:")
 		list := toggle(currentTransitions(), t)
@@ -257,22 +176,21 @@ func goMenuClicked(cid *C.char) {
 			return // keep at least one style
 		}
 		changeSettings(func(s *Settings) { s.Transitions = list })
-		reloadBar()
+		reloadBars()
 	case id == "tr-shuffle":
 		changeSettings(func(s *Settings) { s.Shuffle = !s.Shuffle })
-		reloadBar()
+		reloadBars()
 	case id == "hourly-flap":
 		on := !hourlyFlapOn()
 		changeSettings(func(s *Settings) { s.HourlyFlap = &on })
-		reloadBar()
+		reloadBars()
 	case strings.HasPrefix(id, "al:"):
 		changeSettings(func(s *Settings) { s.AlertsOff = toggle(s.AlertsOff, strings.TrimPrefix(id, "al:")) })
-		reloadBar()
+		reloadBars()
 	case id == "al-test":
-		with(func(c ...*C.char) { C.tbLoad(c[0]) }, barURL+"?breaking=test")
-	case strings.HasPrefix(id, "scr:"):
-		changeSettings(func(s *Settings) { s.Screen = strings.TrimPrefix(id, "scr:") })
-		placeBar()
+		for _, key := range shownBars() {
+			with(func(c ...*C.char) { C.tbLoad(c[0], c[1]) }, key, barURL(key, "&breaking=test"))
+		}
 	case id == "update":
 		go updateClicked()
 	case id == "login":
@@ -289,6 +207,9 @@ func goMenuClicked(cid *C.char) {
 //export goMenuState
 func goMenuState(cid *C.char) C.int {
 	id := C.GoString(cid)
+	if v, ok := barsMenuState(id); ok {
+		return v
+	}
 	s := getSettings()
 	b := func(v bool) C.int {
 		if v {
@@ -307,12 +228,8 @@ func goMenuState(cid *C.char) C.int {
 		return b(hourlyFlapOn())
 	case strings.HasPrefix(id, "al:"):
 		return b(!slices.Contains(s.AlertsOff, strings.TrimPrefix(id, "al:")))
-	case strings.HasPrefix(id, "scr:"):
-		return b(strings.TrimPrefix(id, "scr:") == s.Screen)
 	case id == "login":
 		return b(loginItemOn())
-	case id == "visitor":
-		return b(visitorMode())
 	}
 	return -1
 }
@@ -342,15 +259,12 @@ func hourlyFlapOn() bool {
 }
 
 //export goScreensChanged
-func goScreensChanged() {
-	buildScreenMenu()
-	placeBar()
-}
+func goScreensChanged() { placeBars() }
 
 //export goDidWake
 func goDidWake() {
 	// widgets lose their live connections while the display sleeps: start the page fresh
-	time.AfterFunc(3*time.Second, func() { placeBar(); reloadBar() })
+	time.AfterFunc(3*time.Second, func() { placeBars(); reloadBars() })
 }
 
 // ---------- open at login ----------
@@ -418,6 +332,7 @@ func pollAgenda() {
 		takeJSON(C.tbAgendaJSON(), &m)
 		if m != nil {
 			agendaC.set(m)
+			checkMeeting(m)
 		}
 		time.Sleep(60 * time.Second)
 	}
@@ -445,7 +360,7 @@ func weeklyLists() {
 				log.Printf("weekly lists: %v", err)
 			} else {
 				changeSettings(func(s *Settings) { s.ListsRefreshed = week })
-				reloadBar()
+				reloadBars()
 			}
 		}
 		time.Sleep(30 * time.Minute)
@@ -462,7 +377,7 @@ func runServer() {
 
 func waitForServer() {
 	for i := 0; i < 40; i++ {
-		if r, err := http.Get(barURL + "config.json"); err == nil {
+		if r, err := http.Get(barBase + "config.json"); err == nil {
 			r.Body.Close()
 			return
 		}
@@ -486,14 +401,14 @@ func runApp() {
 	C.tbInit(unsafe.Pointer(&icon[0]), C.int(len(icon)), C.double(menuIconW), C.double(menuIconH))
 	buildMenu()
 	if first {
-		setLoginItem(true) // a fresh install opens at login unless you turn it off
-		changeSettings(func(s *Settings) {})
+		setLoginItem(true)                                      // a fresh install opens at login unless you turn it off
+		changeSettings(func(s *Settings) { s.MultiBar = true }) // nothing to carry over: ask about every bar
 	}
 	C.tbRequestEventKit()
 	go pollAgenda()
 	go pollMusic()
 	go weeklyLists()
 	go updateChecker()
-	go func() { waitForServer(); placeBar() }()
+	go func() { waitForServer(); placeBars() }()
 	C.tbRun()
 }

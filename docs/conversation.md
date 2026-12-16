@@ -108,6 +108,15 @@ This pass: the README intro and diagram now reflect eighteen panels, fifteen tra
 the design notes gained rounds 4–6 (menu bar app, the twenty visitor ideas with what was built, the ten transitions)
 and the decisions behind them; this log gained the merges and this section.
 
+## 12. "Macs with several ticker displays — recognise which is which, choose visitor mode" → all ten
+
+The first ten ideas were too detailed; asked to "make it simpler", then "build all ten". Tickerbar now runs one
+window per bar. Each bar has a number, a name and a role (me / visitors / not used), shows 🔒 or 👁 in its
+corner, and can show its big number on **Identify Bars**. New bars start as visitor bars and Tickerbar asks about
+them. The server refuses private data bar by bar. Checked on the MacBook: the existing bar became Bar 1 and kept
+visitor mode; visitor bars and unknown bars get 403 for calendar, music and system data, and a browser without a bar
+key does not. The menu, the new-bar question and Rename need a click and haven't been tried yet.
+
 ## Still open
 
 - Now playing hasn't been seen with music playing yet (the first play will trigger the Automation permission prompt

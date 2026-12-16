@@ -113,25 +113,44 @@ again after an update that rebuilds the app.
 
 | Item | What it does |
 |---|---|
-| **Hide Bar / Show Bar** | Take the ticker off the bar display and put it back |
-| **Visitor Mode — hide private info** | For a bar facing people across your desk: only visitor-friendly panels are shown (see below) |
-| **Reload Bar** | Start the page fresh |
+| **Bars ▸** | Every bar display, numbered left to right, with 🔒 (yours) or 👁 (visitors). Each has **For Me / For Visitors / Don't Use**, **Hide This Bar**, **Rename…** and **Show Its Number** — see *Several bars* below |
+| **Hide Bars / Show Bars** | Take the ticker off every bar and put it back |
+| **Reload Bars** | Start the pages fresh |
 | **Displays ▸** | Tick the displays that rotate (Markets, Today, Bitcoin, Calendar, Heatmap, Dinar & gold, World clocks, To do, Airspace, Now playing, Your Mac). **Show All** ticks them all again |
 | **Transitions ▸** | Tick one or more of newsroom wipe, split-flap, push, roll and fade; with several ticked they take turns, or pick at random with **Shuffle**. Plus the split-flap on the hour |
 | **Alerts ▸** | Turn each breaking takeover on or off: Kuwait news, Bitcoin moves, prayer times, air quality, meetings. **Show a Test Alert** shows one now |
-| **Show On ▸** | Which display the bar goes on. *Automatic* finds the LC0801 (or the widest screen that isn't the main one) |
 | **Check for Updates… / Install Update (n new)…** | Looks at GitHub (also on its own every 6 hours), lists what's new, and installs it |
 | **Open at Login** | Start Tickerbar when you log in |
 | **Open Project Folder**, **Edit config.json** | For changes the menu doesn't cover |
 
+### Several bars
+
+Tickerbar puts the ticker on every bar display it finds: anything named like the LC0801 (`display_name` in
+`config.json`) or at least 2.5 times as wide as it is tall, other than your main screen. Any other screen can be added
+under **Bars ▸ Use Another Screen as a Bar**.
+
+- **Numbered and remembered.** Each bar gets a number (left to right, the first time it's seen) and keeps its number,
+  name and choices across restarts and re-plugging. Identical panels with no serial number are told apart by their
+  place among their twins, so keep them in the same order.
+- **Identify Bars** shows each bar's big number, name and role across it for 5 seconds.
+- **New bars start as visitor bars.** When a bar Tickerbar hasn't seen is plugged in, it shows its number and asks:
+  *Visitors · Me · Don't Use*. Until you answer, it hides private information.
+- **Corner icon:** 🔒 on your bars, 👁 on visitor bars (with the bar's number when there are several).
+- **Same Displays on Every Bar** (on by default). Untick it and each bar gets its own **Displays on This Bar** menu.
+- **Visitor Mode During Meetings with Guests:** while a calendar meeting with other attendees is on, your own bars
+  hide private information too, and come back afterwards.
+
+The first bar after updating from the one-bar version keeps your old choice (visitor mode or not).
+
 ### Visitor mode
 
-Tick **Visitor Mode** when the bar faces visitors. Only these panels are shown: Today (weather & prayer), Heatmap, World
+Set a bar to **For Visitors** when it faces visitors. Only these panels are shown: Today (weather & prayer), Heatmap, World
 clocks, On this day, Word of the day, Earth, Earthquakes, Guess the flag, Sky tonight, Countdowns and the Kuwait skyline.
-Calendar, To do, Now playing and Your Mac are private: the server refuses their data outright while visitor mode is on
-(not just the page hiding them), and the meeting alert is off. Other panels are greyed out in the **Displays** menu.
+Calendar, To do, Now playing and Your Mac are private: the server refuses their data to a visitor bar outright (each
+bar's page carries its bar's key, so this works bar by bar, not just the page hiding them), and the meeting alert is
+off. The **Displays** menu marks the panels visitor bars leave out.
 
-- `"visitor_mode": true` in `config.json` keeps it on for every Mac using that config (the menu can't untick it then).
+- `"visitor_mode": true` in `config.json` makes every bar a visitor bar on every Mac using that config.
 - `"visitor_panels": [...]` changes which panels count as visitor-friendly; the four private ones can never be added.
 
 Your menu choices are kept in `~/Library/Application Support/Tickerbar/settings.json`, apart from `config.json`,
