@@ -52,8 +52,19 @@ Changed your mind? System Settings → Privacy & Security → Calendars / Remind
 ### 3. Display rotation
 
 If the bar shows the page squashed or sideways, the panel is in portrait. Rotate it 90° in System Settings → Displays,
-or see [Setting up the display](../README.md#setting-up-the-display). If the bar lands on the wrong screen, pick the right
-one under **Show On** in the menu.
+or see [Setting up the display](../README.md#setting-up-the-display). If the bar isn't found, add its screen under
+**Bars ▸ Use Another Screen as a Bar**; to stop using a screen, choose **Don't Use** in its menu.
+
+## The first update to the several-bars version
+
+Coming from a Tickerbar without the **Bars** menu (before 16 December 2026), **Install Update** does all of this
+itself:
+
+- Your bar becomes **Bar 1** and keeps your choice: if Visitor Mode was on, it's a visitor bar (👁), otherwise
+  yours (🔒). Any other bar plugged in later asks who it's for.
+- The login item is switched to one that macOS restarts after a crash. Tickerbar restarts once to make that switch.
+- macOS asks again for Calendars and Reminders (the rebuilt app is a "new" app to it).
+- The old **Show On** and **Visitor Mode** items are gone from the top of the menu; they're in each bar's menu now.
 
 ## Local changes to `config.json`
 
@@ -62,7 +73,7 @@ while almost always shows `config.json` as changed. Updates handle that by thems
 **only** changed file it's saved as `config.before-update.json`, GitHub's version is taken, and the crypto list is
 re-ranked straight after.
 
-Your **menu choices** (displays, transition, alerts, screen) aren't in `config.json` — they live in
+Your **menu choices** (bars, displays, transitions, alerts) aren't in `config.json` — they live in
 `~/Library/Application Support/Tickerbar/settings.json` — so they never get in the way of an update.
 
 If you edited **other** tracked files on that Mac, the update stops with *"Local changes … commit or stash them first"*:

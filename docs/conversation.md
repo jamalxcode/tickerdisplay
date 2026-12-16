@@ -145,6 +145,12 @@ page. Each was tested by causing the failure on the MacBook:
 - with port 8787 held by another server at start-up, the server waited for it and the watchdog brought the bar back
   2 minutes later.
 
+## 14. "Update the repo: readme, convo and design ideas" (again)
+
+The README now covers several bars and recovery (who restarts what, the `?bar=` preview, the new files), the
+upgrade guide says what the Mac mini's first update to this version will do, the design notes gained Round 8 (the
+reviews) and two parked ideas, and this log its open points.
+
 ## Still open
 
 - Now playing hasn't been seen with music playing yet (the first play will trigger the Automation permission prompt
@@ -153,6 +159,10 @@ page. Each was tested by causing the failure on the MacBook:
   `?breaking=test` shows what one looks like.
 - The visitor panels and the new transitions were checked in a browser at full size, but not yet watched on the
   physical bar (its screen saver was on during testing).
-- **Install Update** hasn't run end to end yet — the Mac mini's first update will be the first real test.
+- **Install Update** hasn't run end to end yet — the Mac mini's first update will be the first real test (it also
+  converts that Mac's login item).
+- The **Bars** menu (roles, Rename, Identify Bars, per-bar displays, the meeting switch) and the new-bar question
+  haven't been clicked through yet, and two bars at once haven't been tried — only one is connected.
+- Not tried on purpose: a damaged `settings.json` (it would reset the bar's choices), and a bar that is the main screen.
 - macOS asks for Calendar/Reminders access again after each update that rebuilds the app (ad-hoc signing).
 - Parked ideas are listed at the end of [design-notes.md](design-notes.md#ideas-parked-for-later).
