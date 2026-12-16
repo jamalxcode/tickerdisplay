@@ -65,7 +65,7 @@
   stage.appendChild(wipeBar);
 
   // ---------- transitions ----------
-  const reset = el => { el.style.transform = el.style.clipPath = el.style.opacity = el.style.zIndex = ''; };
+  const reset = el => { el.style.transform = el.style.clipPath = el.style.opacity = el.style.zIndex = el.style.filter = ''; };
   const TRANSITIONS = {
     async wipe(from, to, p) {
       const bw = 560, w = W();
@@ -121,6 +121,9 @@
     },
   };
 
+  // shared with fx.js, which adds the showpiece transitions
+  Object.assign(TB, { transitions: TRANSITIONS, tween, sleep, ease });
+
   // ---------- rotation ----------
   const pin = new URLSearchParams(location.search).get('mode');
   const forced = new URLSearchParams(location.search).get('transition');
@@ -132,12 +135,14 @@
   let idx = 0, current = 'markets', busy = false, nextAt = Infinity, startedAt = 0, pausedAt = 0;
   let lastHour = new Date().getHours();
   TB.current = () => current;
+  TB.next = () => advance();      // switch now (handy for trying transitions: ?transition=cube, then TB.next())
   // transition styles: one (`transition`) or several (`transitions`), taken in turn or shuffled
-  const styles = (Array.isArray(cfg.transitions) && cfg.transitions.length ? cfg.transitions : [cfg.transition || 'wipe'])
-    .filter(s => TRANSITIONS[s]);
-  if (!styles.length) styles.push('wipe');
-  let styleIdx = -1, lastStyle = '';
+  let styles = null, styleIdx = -1, lastStyle = '';
   function nextStyle() {
+    if (!styles) {   // worked out on first use, once fx.js has added its transitions
+      styles = (Array.isArray(cfg.transitions) && cfg.transitions.length ? cfg.transitions : [cfg.transition || 'wipe']).filter(s => TRANSITIONS[s]);
+      if (!styles.length) styles.push('wipe');
+    }
     if (cfg.transition_shuffle && styles.length > 1) {
       let s; do { s = styles[Math.floor(Math.random() * styles.length)]; } while (s === lastStyle);
       return (lastStyle = s);
@@ -169,6 +174,7 @@
         let style = forced || nextStyle();
         const hour = new Date().getHours();
         if (!forced && cfg.hourly_flap !== false && hour !== lastHour) style = 'flap';
+        if (!forced && TB.festive && to.id === 'countdown' && TRANSITIONS.fireworks) style = 'fireworks';   // Eid, National Day, New Year
         lastHour = hour;
         to.onShow && to.onShow(to.el);
         TB.countUp(to.el);        // numbers count and cells pop in while the panel is being revealed
@@ -281,6 +287,7 @@
   (async () => {
     const ids = [...new Set(modes.map(m => m.id))].filter(id => id !== 'markets');
     if (!ids.includes('today') && (B.prayer_minutes > 0 || B.aqi > 0)) ids.push('today');   // its alerts still run
+    await TB.load('fx.js').catch(() => console.warn('no fx.js'));
     if (ids.some(id => ['earth', 'quakes', 'sky', 'skyline', 'countdown'].includes(id))) await TB.load('panels/geo.js');
     await Promise.all(ids.map(id => TB.load(`panels/${id}.js`).catch(() => console.warn('no panel', id))));
     modes = modes.filter(m => panels[m.id]);

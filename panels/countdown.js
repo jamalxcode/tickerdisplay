@@ -57,6 +57,7 @@
     const [first, ...rest] = live;
     if (!first) return false;
     const today = first.at <= now;
+    TB.festive = today;     // fireworks into this panel on the day itself
     el.querySelector('.cd').innerHTML = `
       <div class="cd-main">
         <div class="cd-kick">COUNTDOWN · <span dir="rtl">العد التنازلي</span></div>
