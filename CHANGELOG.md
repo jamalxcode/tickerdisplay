@@ -1,5 +1,26 @@
 # Changelog
 
+## 2026-12-16 — Keeps itself running
+
+### Added
+- **Restart after a crash:** the login item now runs Tickerbar under launchd, which starts it again if it crashes
+  (Quit, `stop.sh` and logging out still stop it). An existing login item is converted on the next start.
+- **Bar watchdog:** each bar's page checks in every 20 seconds; a silent bar is reloaded, then rebuilt.
+- **Last good config.json:** a typo no longer blanks the bars; Tickerbar names the line and keeps going.
+- Page retries the server at start-up, retries failed loads, and reloads when the network comes back.
+
+### Fixed
+- Retrying a busy port started another copy of every background job each time.
+- A panic in any background job or menu action quit the app; jobs now log it and restart.
+- Now playing's AppleScript ran on the main thread: a hung player froze the menu and the bars.
+- `config.json` and `settings.json` were written in place (a crash mid-write could break them); a damaged
+  `settings.json` was half-read. A damaged one now starts every bar as a visitor bar.
+- A panel's show/hide/tick error could leave two panels on screen or stop the rotation.
+- `update.sh` left the folder updated when the build failed (page and app out of step); it now rolls back. The app
+  bundle is swapped in only once complete.
+- No time limits on git, the update script and system tools; the log grew without limit.
+- Two copies of Tickerbar could run at once.
+
 ## 2026-12-16 — Review fixes
 
 ### Fixed

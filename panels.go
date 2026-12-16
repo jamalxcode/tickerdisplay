@@ -16,6 +16,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"runtime/debug"
 	"strings"
 	"sync"
 	"time"
@@ -40,11 +41,22 @@ var (
 	artCache                      sync.Map // "artist|album" → art URL
 )
 
+// guarded runs fn, turning a panic into an error
+func guarded(name string, fn func() error) (err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			log.Printf("PANIC in %s: %v\n%s", name, r, debug.Stack())
+			err = fmt.Errorf("panic: %v", r)
+		}
+	}()
+	return fn()
+}
+
 // every runs fn now and then every d, logging failures (retrying after a minute).
 func every(name string, d time.Duration, fn func() error) {
 	go func() {
 		for {
-			if err := fn(); err != nil {
+			if err := guarded(name, fn); err != nil {
 				log.Printf("%s: %v", name, err)
 				time.Sleep(time.Minute)
 				continue

@@ -7,6 +7,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"log"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -49,7 +50,12 @@ func getSettings() Settings {
 	defer settings.Unlock()
 	if !settings.loaded {
 		if data, err := os.ReadFile(settingsPath()); err == nil {
-			json.Unmarshal(data, &settings.s)
+			if err := json.Unmarshal(data, &settings.s); err != nil {
+				// keep the damaged file for a look, and start from defaults rather than half-read settings
+				log.Printf("settings.json unreadable (%v): saved as settings.json.bad, starting fresh", err)
+				os.WriteFile(settingsPath()+".bad", data, 0o644)
+				settings.s = Settings{MultiBar: true} // every bar counts as new: visitor mode until you say otherwise
+			}
 		}
 		settings.loaded = true
 	}
@@ -77,8 +83,9 @@ func changeSettings(fn func(*Settings)) {
 	fn(&settings.s)
 	data, _ := json.MarshalIndent(settings.s, "", "  ")
 	settings.Unlock()
-	os.MkdirAll(filepath.Dir(settingsPath()), 0o755)
-	os.WriteFile(settingsPath(), data, 0o644)
+	if err := writeFileAtomic(settingsPath(), data); err != nil {
+		log.Printf("saving settings: %v", err)
+	}
 }
 
 func toggle(list []string, v string) []string {
@@ -93,7 +100,7 @@ var alertFields = map[string]string{"news": "news_minutes", "btc": "btc_move_pct
 
 // mergedConfig is config.json with the menu choices applied.
 func mergedConfig(barKey string, isBar bool) (map[string]any, error) {
-	data, err := os.ReadFile(configPath())
+	data, err := configData()
 	if err != nil {
 		return nil, err
 	}

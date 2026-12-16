@@ -9,6 +9,7 @@ extern void goMenuClicked(char *ident);
 extern int goMenuState(char *ident);   // -1 no checkmark, 0 off, 1 on
 extern void goScreensChanged(void);
 extern void goDidWake(void);
+extern void goDisplaysAsleep(int asleep);   // displays asleep or screen saver on: pages are throttled then
 
 static void onMain(dispatch_block_t b) {
     if ([NSThread isMainThread]) b(); else dispatch_sync(dispatch_get_main_queue(), b);
@@ -28,6 +29,8 @@ static char *cjson(id obj) {
 @end
 
 static NSStatusItem *statusItem;
+static NSMutableDictionary<NSString *, NSWindow *> *barWindows;
+static NSMutableDictionary<NSString *, NSString *> *wantURL;   // the page each bar should be showing
 static NSMenu *rootMenu;
 static NSMutableDictionary<NSString *, NSMenuItem *> *items;
 static TBDelegate *delegate;
@@ -42,9 +45,25 @@ static TBDelegate *delegate;
     }
 }
 - (void)screensChanged:(NSNotification *)n { goScreensChanged(); }
-- (void)woke:(NSNotification *)n { goDidWake(); }
+- (void)woke:(NSNotification *)n { goDisplaysAsleep(0); goDidWake(); }
+- (void)slept:(NSNotification *)n { goDisplaysAsleep(1); }
+- (void)saverOn:(NSNotification *)n { goDisplaysAsleep(1); }
+- (void)saverOff:(NSNotification *)n { goDisplaysAsleep(0); }
 // the web view's process can be killed under memory pressure: bring the page back
 - (void)webViewWebContentProcessDidTerminate:(WKWebView *)wv { [wv reload]; }
+// the page couldn't load (server not up yet, a hiccup): try again shortly
+- (void)retry:(WKWebView *)wv error:(NSError *)e {
+    if (e.code == NSURLErrorCancelled) return;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 5 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
+        for (NSString *k in barWindows) {
+            NSString *u = wantURL[k];
+            if ((WKWebView *)barWindows[k].contentView == wv && u && barWindows[k].visible)
+                [wv loadRequest:[NSURLRequest requestWithURL:[NSURL URLWithString:u]]];
+        }
+    });
+}
+- (void)webView:(WKWebView *)wv didFailProvisionalNavigation:(WKNavigation *)nav withError:(NSError *)e { [self retry:wv error:e]; }
+- (void)webView:(WKWebView *)wv didFailNavigation:(WKNavigation *)nav withError:(NSError *)e { [self retry:wv error:e]; }
 @end
 
 void tbInit(const void *png, int len, double w, double h) {
@@ -67,6 +86,13 @@ void tbInit(const void *png, int len, double w, double h) {
     NSNotificationCenter *ws = [[NSWorkspace sharedWorkspace] notificationCenter];
     [ws addObserver:delegate selector:@selector(woke:) name:NSWorkspaceScreensDidWakeNotification object:nil];
     [ws addObserver:delegate selector:@selector(woke:) name:NSWorkspaceDidWakeNotification object:nil];
+    [ws addObserver:delegate selector:@selector(slept:) name:NSWorkspaceScreensDidSleepNotification object:nil];
+    [ws addObserver:delegate selector:@selector(slept:) name:NSWorkspaceWillSleepNotification object:nil];
+    NSDistributedNotificationCenter *dn = [NSDistributedNotificationCenter defaultCenter];
+    [dn addObserver:delegate selector:@selector(saverOn:) name:@"com.apple.screensaver.didstart" object:nil];
+    [dn addObserver:delegate selector:@selector(saverOff:) name:@"com.apple.screensaver.didstop" object:nil];
+    [dn addObserver:delegate selector:@selector(saverOn:) name:@"com.apple.screenIsLocked" object:nil];
+    [dn addObserver:delegate selector:@selector(saverOff:) name:@"com.apple.screenIsUnlocked" object:nil];
 }
 
 void tbRun(void) { [NSApp run]; }
@@ -108,8 +134,6 @@ void tbMenuSet(const char *ident, const char *title, int enabled) {
 }
 
 // ---------------- the bar windows (one per bar display) ----------------
-
-static NSMutableDictionary<NSString *, NSWindow *> *barWindows;
 
 // A key that stays with a display: vendor-model-serial. Cheap panels often report no serial, so
 // identical ones get their left-to-right place among their twins added ("…-0#2").
@@ -156,6 +180,8 @@ void tbShowBar(const char *key, const char *url) {
     NSString *k = str(key), *u = str(url);
     dispatch_async(dispatch_get_main_queue(), ^{
         if (!barWindows) barWindows = [NSMutableDictionary new];
+        if (!wantURL) wantURL = [NSMutableDictionary new];
+        wantURL[k] = u;
         NSScreen *target = screensByKey()[k];
         NSWindow *w = barWindows[k];
         if (!target) { [w orderOut:nil]; return; }
@@ -194,15 +220,45 @@ void tbHideBar(const char *key) {
         [viewFor(k) loadHTMLString:@"" baseURL:nil];
     });
 }
+// throw a bar's window and web view away; the next tbShowBar builds them fresh
+void tbRecreateBar(const char *key) {
+    NSString *k = str(key);
+    dispatch_async(dispatch_get_main_queue(), ^{
+        NSWindow *w = barWindows[k];
+        if (!w) return;
+        [viewFor(k) stopLoading];
+        [w orderOut:nil];
+        w.contentView = [NSView new];
+        [barWindows removeObjectForKey:k];
+    });
+}
+
+// another copy of Tickerbar running? (pid, or 0)
+int tbOtherInstance(void) {
+    NSString *bid = NSBundle.mainBundle.bundleIdentifier;
+    if (!bid) return 0;
+    for (NSRunningApplication *a in [NSRunningApplication runningApplicationsWithBundleIdentifier:bid])
+        if (a.processIdentifier != getpid() && !a.terminated) return a.processIdentifier;
+    return 0;
+}
+
 void tbReload(const char *key) {
     NSString *k = str(key);
     dispatch_async(dispatch_get_main_queue(), ^{
-        for (NSString *x in barWindows) if (!k.length || [x isEqualToString:k]) [viewFor(x) reloadFromOrigin];
+        for (NSString *x in barWindows) {
+            if ((k.length && ![x isEqualToString:k]) || !barWindows[x].visible || !wantURL[x]) continue;   // hidden bars stay empty
+            NSMutableURLRequest *r = [NSMutableURLRequest requestWithURL:[NSURL URLWithString:wantURL[x]]];
+            r.cachePolicy = NSURLRequestReloadIgnoringLocalCacheData;
+            [viewFor(x) loadRequest:r];   // the page it should show, even if an error page is up now
+        }
     });
 }
 void tbLoad(const char *key, const char *url) {
     NSString *k = str(key), *u = str(url);
-    dispatch_async(dispatch_get_main_queue(), ^{ [viewFor(k) loadRequest:[NSURLRequest requestWithURL:[NSURL URLWithString:u]]]; });
+    dispatch_async(dispatch_get_main_queue(), ^{
+        wantURL[k] = u;
+        [viewFor(k) loadRequest:[NSURLRequest requestWithURL:[NSURL URLWithString:u]]];
+    });
 }
 void tbEval(const char *key, const char *js) {
     NSString *k = str(key), *j = str(js);
@@ -356,6 +412,7 @@ static NSDictionary *ask(NSString *app, NSString *art) {
          "  if d > 10000 then set d to d / 1000\n"
          "  return (name of t) & tab & (artist of t) & tab & (album of t) & tab & (player position as string) & tab & (d as string) & tab & %@\n"
          "end tell", app, art];
+    src = [NSString stringWithFormat:@"with timeout of 3 seconds\n%@\nend timeout", src];   // a hung player mustn't stall us
     NSDictionary *err = nil;
     NSString *out = [[[NSAppleScript alloc] initWithSource:src] executeAndReturnError:&err].stringValue;
     NSArray *f = [out componentsSeparatedByString:@"\t"];
@@ -366,8 +423,13 @@ static NSDictionary *ask(NSString *app, NSString *art) {
 }
 
 char *tbMusicJSON(void) {
+    // NSAppleScript isn't thread-safe, so every call goes through this one queue — never the main
+    // thread, where a player that doesn't answer would freeze the menu and the bars
+    static dispatch_queue_t q;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{ q = dispatch_queue_create("tickerbar.applescript", DISPATCH_QUEUE_SERIAL); });
     __block NSDictionary *m = nil;
-    onMain(^{   // NSAppleScript belongs on the main thread
+    dispatch_sync(q, ^{
         if ([NSRunningApplication runningApplicationsWithBundleIdentifier:@"com.spotify.client"].count)
             m = ask(@"Spotify", @"(artwork url of t)");
         if (!m && [NSRunningApplication runningApplicationsWithBundleIdentifier:@"com.apple.Music"].count)

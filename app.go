@@ -155,6 +155,7 @@ func showVisitorState() {
 
 //export goMenuClicked
 func goMenuClicked(cid *C.char) {
+	defer recovered("menu")
 	id := C.GoString(cid)
 	switch {
 	case barsMenuClicked(id):
@@ -192,7 +193,7 @@ func goMenuClicked(cid *C.char) {
 			with(func(c ...*C.char) { C.tbLoad(c[0], c[1]) }, key, barURL(key, "&breaking=test"))
 		}
 	case id == "update":
-		go updateClicked()
+		go func() { defer recovered("update"); updateClicked() }()
 	case id == "login":
 		setLoginItem(!loginItemOn())
 	case id == "folder":
@@ -205,7 +206,13 @@ func goMenuClicked(cid *C.char) {
 }
 
 //export goMenuState
-func goMenuState(cid *C.char) C.int {
+func goMenuState(cid *C.char) (state C.int) {
+	defer func() {
+		if r := recover(); r != nil {
+			log.Printf("PANIC in menu state: %v", r)
+			state = -1
+		}
+	}()
 	id := C.GoString(cid)
 	if v, ok := barsMenuState(id); ok {
 		return v
@@ -259,10 +266,24 @@ func hourlyFlapOn() bool {
 }
 
 //export goScreensChanged
-func goScreensChanged() { placeBars() }
+func goScreensChanged() {
+	defer recovered("screens changed")
+	placeBars()
+}
+
+//export goDisplaysAsleep
+func goDisplaysAsleep(asleep C.int) {
+	displays.Lock()
+	if displays.asleep && asleep == 0 {
+		displays.since = time.Now()
+	}
+	displays.asleep = asleep != 0
+	displays.Unlock()
+}
 
 //export goDidWake
 func goDidWake() {
+	defer recovered("wake")
 	// widgets lose their live connections while the display sleeps: start the page fresh
 	time.AfterFunc(3*time.Second, func() { placeBars(); reloadBars() })
 }
@@ -288,22 +309,100 @@ func loginItemOn() bool { _, err := os.Stat(loginPlist()); return err == nil }
 
 func setLoginItem(on bool) {
 	if !on {
-		os.Remove(loginPlist())
+		os.Remove(loginPlist()) // still loaded until you log out; it won't start at the next login
 		return
 	}
-	plist := fmt.Sprintf(`<?xml version="1.0" encoding="UTF-8"?>
+	writeFileAtomic(loginPlist(), []byte(loginPlistXML()))
+}
+
+// The login item runs Tickerbar's own program (not "open -a"), so launchd watches it: if it ever
+// crashes it's started again; Quit (a clean exit) leaves it stopped.
+func loginPlistXML() string {
+	return fmt.Sprintf(`<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
   <key>Label</key><string>%s</string>
   <key>ProgramArguments</key>
-  <array><string>/usr/bin/open</string><string>-a</string><string>%s</string></array>
+  <array><string>%s</string></array>
   <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><dict><key>SuccessfulExit</key><false/></dict>
+  <key>ThrottleInterval</key><integer>10</integer>
+  <key>ProcessType</key><string>Interactive</string>
 </dict>
 </plist>
-`, loginLabel, appPath())
-	os.MkdirAll(filepath.Dir(loginPlist()), 0o755)
-	os.WriteFile(loginPlist(), []byte(plist), 0o644)
+`, loginLabel, filepath.Join(appPath(), "Contents", "MacOS", "Tickerbar"))
+}
+
+func underLaunchd() bool { return os.Getenv("XPC_SERVICE_NAME") == loginLabel }
+
+func launchctl(args ...string) error {
+	out, err := runFor(15*time.Second, "/bin/launchctl", args...)
+	if err != nil {
+		log.Printf("launchctl %s: %v %s", strings.Join(args, " "), err, out)
+	}
+	return err
+}
+
+func launchdRunning() bool {
+	out, _ := runFor(5*time.Second, "/bin/launchctl", "print", "gui/"+fmt.Sprint(os.Getuid())+"/"+loginLabel)
+	return strings.Contains(string(out), "pid = ")
+}
+
+// handOffToLaunchd: when Open at Login is on but this copy wasn't started by launchd (opened by
+// hand, or after an update), start the launchd copy, which can be brought back after a crash, and
+// step aside. True when the hand-off happened. Also brings an older login item up to date.
+func handOffToLaunchd() bool {
+	if underLaunchd() || !loginItemOn() || !strings.HasSuffix(appPath(), ".app") {
+		return false
+	}
+	if old, _ := os.ReadFile(loginPlist()); string(old) != loginPlistXML() {
+		setLoginItem(true)
+	}
+	domain := "gui/" + fmt.Sprint(os.Getuid())
+	runFor(15*time.Second, "/bin/launchctl", "bootout", domain+"/"+loginLabel) // so the current plist is the one loaded (fails quietly when none is)
+	if launchctl("bootstrap", domain, loginPlist()) != nil {
+		return false
+	}
+	for i := 0; i < 20; i++ { // it waits for us (oneCopy) once it's up
+		if launchdRunning() {
+			log.Printf("handing over to the launchd copy, which restarts after a crash")
+			return true
+		}
+		time.Sleep(250 * time.Millisecond)
+	}
+	return false
+}
+
+// oneCopy: if another Tickerbar is running, wait up to 15 seconds for it to finish (an update or
+// hand-off in progress), then give up quietly rather than run two bars on top of each other.
+func oneCopy() {
+	for i := 0; i < 60; i++ {
+		if C.tbOtherInstance() == 0 {
+			return
+		}
+		time.Sleep(250 * time.Millisecond)
+	}
+	log.Printf("another Tickerbar is running (pid %d); quitting", int(C.tbOtherInstance()))
+	os.Exit(0)
+}
+
+// configWatch: tell you once when config.json stops parsing (the bar keeps the last good version),
+// and reload the bars when it's fixed.
+func configWatch() {
+	last := ""
+	for {
+		if p := configProblem(); p != last {
+			if p != "" {
+				alert("config.json has a mistake", p+"\n\nThe bars keep using the last version that worked until it's fixed.")
+			} else if last != "" {
+				log.Printf("config.json is fine again")
+				reloadBars()
+			}
+			last = p
+		}
+		time.Sleep(15 * time.Second)
+	}
 }
 
 // ---------- retire the old Brave + launchd setup ----------
@@ -386,16 +485,18 @@ func waitForServer() {
 }
 
 func runApp() {
-	logTo := filepath.Join(filepath.Dir(settingsPath()), "tickerbar.log")
-	os.MkdirAll(filepath.Dir(logTo), 0o755)
-	if f, err := os.OpenFile(logTo, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644); err == nil {
-		log.SetOutput(f)
-	}
+	openLog()
 	log.Printf("Tickerbar %s starting, project folder %s", version(), baseDir())
+	displays.since = time.Now()
+	stopOnSignal()
+	oneCopy()
+	if handOffToLaunchd() {
+		os.Exit(0)
+	}
 
 	first := !settingsExist()
 	retireLegacy()
-	go runServer()
+	safeGo("server", runServer)
 
 	icon := menuBarIcon()
 	C.tbInit(unsafe.Pointer(&icon[0]), C.int(len(icon)), C.double(menuIconW), C.double(menuIconH))
@@ -405,10 +506,16 @@ func runApp() {
 		changeSettings(func(s *Settings) { s.MultiBar = true }) // nothing to carry over: ask about every bar
 	}
 	C.tbRequestEventKit()
-	go pollAgenda()
-	go pollMusic()
-	go weeklyLists()
-	go updateChecker()
-	go func() { waitForServer(); placeBars() }()
+	safeGo("calendar", pollAgenda)
+	safeGo("now playing", pollMusic)
+	safeGo("weekly lists", weeklyLists)
+	safeGo("update check", updateChecker)
+	safeGo("bar watchdog", watchdog)
+	safeGo("config check", configWatch)
+	go func() {
+		defer recovered("first placement")
+		waitForServer()
+		placeBars()
+	}()
 	C.tbRun()
 }

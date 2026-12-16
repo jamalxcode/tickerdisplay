@@ -126,7 +126,7 @@ func baseDir() string {
 func configPath() string { return filepath.Join(baseDir(), "config.json") }
 
 func loadConfig() (*Config, error) {
-	data, err := os.ReadFile(configPath())
+	data, err := configData() // falls back to the last version that worked
 	if err != nil {
 		return nil, err
 	}
@@ -142,7 +142,7 @@ func saveConfig(cfg *Config) error {
 	if err := enc.Encode(cfg); err != nil {
 		return err
 	}
-	return os.WriteFile(configPath(), buf.Bytes(), 0o644)
+	return writeFileAtomic(configPath(), buf.Bytes())
 }
 
 func main() {

@@ -239,8 +239,10 @@ func placeBars() {
 	}
 	for key, b := range s.Bars {
 		if connected[key] && b.Role != roleOff && !b.Hidden && !s.BarsHidden {
+			if !flag(barState.shown, key, true) {
+				markLoaded(key) // newly shown: its page starts loading now
+			}
 			with(func(c ...*C.char) { C.tbShowBar(c[0], c[1]) }, key, barURL(key, ""))
-			flag(barState.shown, key, true)
 		} else if flag(barState.shown, key, false) {
 			with(func(c ...*C.char) { C.tbHideBar(c[0]) }, key)
 		}
@@ -260,6 +262,7 @@ func barURL(key, extra string) string {
 
 // askAbout: "a new bar is connected — who is it for?" while the bar shows its number.
 func askAbout(key string) {
+	defer recovered("new bar question")
 	defer flag(barState.asking, key, false)
 	b := getSettings().Bars[key]
 	go func() { // the page may still be loading: show the number a few times
@@ -300,8 +303,24 @@ func identify(key string, seconds int) {
 	with(func(c ...*C.char) { C.tbEval(c[0], c[1]) }, key, js)
 }
 
-func reloadBar(key string) { with(func(c ...*C.char) { C.tbReload(c[0]) }, key) }
-func reloadBars()          { reloadBar("") }
+func reloadBar(key string) {
+	if key == "" {
+		for _, k := range shownBars() {
+			markLoaded(k)
+		}
+	} else {
+		markLoaded(key)
+	}
+	with(func(c ...*C.char) { C.tbReload(c[0]) }, key)
+}
+func reloadBars() { reloadBar("") }
+
+// recreateBar throws the bar's window and page away and shows it afresh.
+func recreateBar(key string) {
+	with(func(c ...*C.char) { C.tbRecreateBar(c[0]) }, key)
+	flag(barState.shown, key, false)
+	placeBars()
+}
 
 // ---------- menu ----------
 

@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"log"
 	"net/http"
-	"os/exec"
 	"regexp"
 	"runtime"
 	"sort"
@@ -154,7 +153,7 @@ var (
 )
 
 func run(name string, args ...string) string {
-	out, _ := exec.Command(name, args...).Output()
+	out, _ := runFor(20*time.Second, name, args...) // a hung tool mustn't stop the sampler
 	return string(out)
 }
 
@@ -305,8 +304,8 @@ func writeJSON(w http.ResponseWriter, v any) {
 }
 
 func infoHandlers(mux *http.ServeMux) {
-	go infoRefresher()
-	go sysSampler()
+	safeGo("weather & prayer", infoRefresher)
+	safeGo("system sampler", sysSampler)
 	mux.HandleFunc("/info", func(w http.ResponseWriter, r *http.Request) {
 		infoData.RLock()
 		defer infoData.RUnlock()

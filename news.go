@@ -194,6 +194,7 @@ func collectNews(cfg *Config) []Item {
 			defer wg.Done()
 			slots <- struct{}{}
 			defer func() { <-slots }()
+			defer recovered("feed") // one odd feed mustn't take the app down
 			items, err := fetchFeed(f)
 			if err != nil {
 				log.Printf("feed failed: %s: %v", f.Name, err)

@@ -182,6 +182,24 @@ the first time music plays). From then on, updates come from **Install Update** 
 Tickerbar removes the old login, watchdog and weekly jobs and closes the Brave window the first time it runs.
 The full checklist is in **[docs/upgrading.md](docs/upgrading.md)**; what changed in each version is in **[CHANGELOG.md](CHANGELOG.md)**.
 
+## When something goes wrong
+
+Tickerbar is built to keep the bar on screen by itself:
+
+| What happens | What Tickerbar does |
+|---|---|
+| The app crashes | With **Open at Login** on, macOS starts it again within seconds (Quit and `stop.sh` stop it for good) |
+| A bar's page freezes or shows an error | Each bar checks in every 20 seconds; one that's silent for ~2 minutes is reloaded, then rebuilt if that didn't help (then retried every 10 minutes) |
+| The page can't reach the server | It keeps trying, every few seconds at first |
+| The network drops and comes back | The bars reload so the live tapes reconnect (at most every 10 minutes) |
+| `config.json` has a typo | The bars keep the last version that worked; Tickerbar tells you the line, and reloads the bars once it's fixed |
+| `settings.json` is damaged | It's kept as `settings.json.bad`; every bar starts as a visitor bar and Tickerbar asks about each |
+| Spotify or Music doesn't answer | Now playing gives up after 3 seconds; the menu and bars aren't held up |
+| GitHub can't be reached, or an update fails to build | Updates give up after a time limit; a failed update puts the folder back as it was, and the installed app is only replaced once the new one is complete |
+| Something else is using port 8787 | The server keeps retrying; a second copy of Tickerbar quits instead of stacking another bar on top |
+
+The log is `~/Library/Application Support/Tickerbar/tickerbar.log` (capped at 5 MB, one older copy kept).
+
 ## Everyday commands
 
 Most things are in the menu. From the project folder:

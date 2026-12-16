@@ -56,8 +56,22 @@ func pageFiles(h http.Handler) http.Handler {
 	})
 }
 
+var (
+	handlerOnce sync.Once
+	handler     http.Handler
+)
+
+// serve listens on 127.0.0.1:8787. The handlers and their background jobs are set up the first
+// time only, so retrying after the port was busy doesn't start a second copy of every job.
 func serve() error {
-	go refresher()
+	handlerOnce.Do(func() { handler = buildHandler() })
+	log.Printf("Ticker bar on http://%s", listenAddr)
+	srv := &http.Server{Addr: listenAddr, Handler: handler, ReadHeaderTimeout: 10 * time.Second}
+	return srv.ListenAndServe()
+}
+
+func buildHandler() http.Handler {
+	safeGo("news", refresher)
 	mux := http.NewServeMux()
 	infoHandlers(mux)
 	panelHandlers(mux)
@@ -73,7 +87,7 @@ func serve() error {
 		json.NewEncoder(w).Encode(items)
 	})
 	mux.HandleFunc("/config.json", configHandler)
+	mux.HandleFunc("/alive", aliveHandler)
 	mux.Handle("/", pageFiles(http.FileServer(http.Dir(baseDir()))))
-	log.Printf("Ticker bar on http://%s", listenAddr)
-	return http.ListenAndServe(listenAddr, visitorGuard(noStore(mux)))
+	return visitorGuard(noStore(mux))
 }
