@@ -44,6 +44,7 @@ func serve() error {
 	mux := http.NewServeMux()
 	infoHandlers(mux)
 	panelHandlers(mux)
+	funHandlers(mux)
 	mux.HandleFunc("/news", func(w http.ResponseWriter, r *http.Request) {
 		news.RLock()
 		items := news.items
@@ -57,5 +58,5 @@ func serve() error {
 	mux.HandleFunc("/config.json", configHandler)
 	mux.Handle("/", http.FileServer(http.Dir(baseDir())))
 	log.Printf("Ticker bar on http://%s", listenAddr)
-	return http.ListenAndServe(listenAddr, noStore(mux))
+	return http.ListenAndServe(listenAddr, visitorGuard(noStore(mux)))
 }

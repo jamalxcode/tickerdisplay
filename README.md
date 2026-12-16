@@ -45,6 +45,14 @@ considered and why things are the way they are · [conversation log](docs/conver
 | `flights` | Airspace | Live radar of aircraft around Kuwait International, with airline, altitude, speed, distance and landing / departing / overflight | adsb.lol (adsb.fi fallback) |
 | `music` | Now playing | Spotify or Apple Music: cover art, title, artist, progress. Only while something is playing | Spotify / Music, iTunes cover art |
 | `system` | Your Mac | CPU, memory and network with sparklines, disk free, battery, uptime, busiest apps | macOS |
+| `onthisday` | On this day | A moment from history on today's date with its picture, the year counting up; Kuwait's own history first; violent or grim events left out | Wikipedia |
+| `word` | Word of the day | Arabic ↔ English: Gulf words and phrases, English words that came from Arabic, stars with Arabic names (`panels/words.json`) | curated list |
+| `earth` | Earth right now | Dot-matrix world map lit by the real sun — day, golden hour, night, city lights — share of land in daylight, the next sunset and sunrise | computed locally, Natural Earth outlines |
+| `quakes` | Earthquakes | Every magnitude 2.5+ quake in the last 24 hours on the map (recent ones pulse), the strongest four, the nearest to Kuwait | USGS |
+| `flags` | Guess the flag | A flag and four countries; the timer runs out and the answer is revealed with its Arabic name and capital. Two rounds a visit | built in |
+| `sky` | Sky tonight | The moon's phase drawn, moonrise/set, next full or new moon; which planets are up and where to look; sunset, sunrise, Hijri date and the next Islamic month | computed locally |
+| `countdown` | Countdowns | Flip-digit countdown to the next of Ramadan, Eid al-Fitr, Eid al-Adha, Islamic New Year, the Prophet's Birthday, Isra' & Mi'raj, National Day, Liberation Day, New Year — plus your own `countdowns` | computed locally (Umm al-Qura calendar) |
+| `skyline` | Kuwait skyline | Ambient scene: the sky follows the real sun and moon over the Kuwait Towers, Liberation Tower and Al Hamra; windows light up at night; a dhow crosses the bay | drawn in code |
 
 **Transitions** between panels (`transition` in `config.json`):
 `wipe` (default — a red newsroom bar sweeps across naming the next panel), `flap` (split-flap tiles spell the next panel),
@@ -88,6 +96,7 @@ again after an update that rebuilds the app.
 | Item | What it does |
 |---|---|
 | **Hide Bar / Show Bar** | Take the ticker off the bar display and put it back |
+| **Visitor Mode — hide private info** | For a bar facing people across your desk: only visitor-friendly panels are shown (see below) |
 | **Reload Bar** | Start the page fresh |
 | **Displays ▸** | Tick the displays that rotate (Markets, Today, Bitcoin, Calendar, Heatmap, Dinar & gold, World clocks, To do, Airspace, Now playing, Your Mac). **Show All** ticks them all again |
 | **Transitions ▸** | Tick one or more of newsroom wipe, split-flap, push, roll and fade; with several ticked they take turns, or pick at random with **Shuffle**. Plus the split-flap on the hour |
@@ -96,6 +105,16 @@ again after an update that rebuilds the app.
 | **Check for Updates… / Install Update (n new)…** | Looks at GitHub (also on its own every 6 hours), lists what's new, and installs it |
 | **Open at Login** | Start Tickerbar when you log in |
 | **Open Project Folder**, **Edit config.json** | For changes the menu doesn't cover |
+
+### Visitor mode
+
+Tick **Visitor Mode** when the bar faces visitors. Only these panels are shown: Today (weather & prayer), Heatmap, World
+clocks, On this day, Word of the day, Earth, Earthquakes, Guess the flag, Sky tonight, Countdowns and the Kuwait skyline.
+Calendar, To do, Now playing and Your Mac are private: the server refuses their data outright while visitor mode is on
+(not just the page hiding them), and the meeting alert is off. Other panels are greyed out in the **Displays** menu.
+
+- `"visitor_mode": true` in `config.json` keeps it on for every Mac using that config (the menu can't untick it then).
+- `"visitor_panels": [...]` changes which panels count as visitor-friendly; the four private ones can never be added.
 
 Your menu choices are kept in `~/Library/Application Support/Tickerbar/settings.json`, apart from `config.json`,
 so updates never clash with them. The app's log is in the same folder (`tickerbar.log`).
@@ -166,6 +185,8 @@ macOS remembers the rotation for that display.
 | Key | What it does |
 |---|---|
 | `modes` | Rotation order and time on screen: `[{ "id": "today", "seconds": 25 }, …]`. To hide a panel, untick it in the menu |
+| `countdowns` | Your own dates for the Countdowns panel: `[{ "name": "Summer holiday", "date": "2027-07-01", "icon": "🏖️" }]` (`"MM-DD"` repeats every year) |
+| `visitor_mode`, `visitor_panels` | Visitor mode always on, and which panels visitors see (see [Visitor mode](#visitor-mode)) |
 | `display_name` | Part of the bar display's name, for finding it automatically (default `LC0801`) |
 | `transition` / `transitions`, `transition_shuffle`, `hourly_flap` | One transition style, or a list taken in turn (or at random with `transition_shuffle`); the hourly split-flap. Ticking styles in the menu overrides these on that Mac |
 | `breaking` | Takeover triggers (table above) |
@@ -195,7 +216,8 @@ command-line tool in this folder (`serve`, `update-lists`).
 | `build-app.sh`, `install.sh`, `update.sh`, `stop.sh` | Build and install the app (rebuilt only when its code changes), update from GitHub, quit |
 
 Server endpoints: `/news`, `/info` (weather, air, prayer), `/system`, `/markets`, `/btc`, `/fx`, `/agenda` (calendar,
-reminders, tasks), `/music`, `/flights`.
+reminders, tasks), `/music`, `/flights`, `/quakes`, `/onthisday`, `/geo/land` (world outlines, cached in Application Support).
+`panels/geo.js` holds the shared dot-matrix map and the sun / moon / planet calculations.
 
 **Adding a panel:** create `panels/<id>.js` that calls `TB.panel({ id, title, kicker, html, init, prepare, tick })`
 (see any existing panel), add its styles to `panels.css`, and add `{ "id": "<id>", "seconds": 20 }` to `modes`.

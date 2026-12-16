@@ -50,7 +50,8 @@
     stage.insertBefore(el, progress);
     p.el = el;
     panels[p.id] = p;
-    p.init && p.init(el);
+    // init may be async (a map to load): the rotation waits for it before asking the panel
+    p.ready = Promise.resolve(p.init && p.init(el)).catch(e => console.error(p.id, e));
   };
 
   const progress = document.createElement('div');
@@ -124,7 +125,10 @@
   const pin = new URLSearchParams(location.search).get('mode');
   const forced = new URLSearchParams(location.search).get('transition');
   let modes = (cfg.modes && cfg.modes.length ? cfg.modes : [{ id: 'markets', seconds: 60 }]);
-  if (pin) modes = [{ id: pin, seconds: 0 }];
+  // visitor mode: private panels never join the rotation (the server also refuses their data)
+  const visitorOK = id => !cfg.visitor_mode || ((cfg.visitor_panels || []).includes(id) && !(cfg.private_panels || []).includes(id));
+  modes = modes.filter(m => visitorOK(m.id));
+  if (pin && visitorOK(pin)) modes = [{ id: pin, seconds: 0 }];
   let idx = 0, current = 'markets', busy = false, nextAt = Infinity, startedAt = 0, pausedAt = 0;
   let lastHour = new Date().getHours();
   TB.current = () => current;
@@ -143,6 +147,7 @@
 
   async function available(p) {
     if (!p) return false;
+    if (p.ready) await Promise.race([p.ready, sleep(8000)]);
     if (!p.prepare) return true;
     try { return await Promise.race([p.prepare(p.el), sleep(4000).then(() => !!p.el.textContent.trim())]) !== false; }
     catch (e) { console.error(p.id, e); return false; }
@@ -276,6 +281,7 @@
   (async () => {
     const ids = [...new Set(modes.map(m => m.id))].filter(id => id !== 'markets');
     if (!ids.includes('today') && (B.prayer_minutes > 0 || B.aqi > 0)) ids.push('today');   // its alerts still run
+    if (ids.some(id => ['earth', 'quakes', 'sky', 'skyline', 'countdown'].includes(id))) await TB.load('panels/geo.js');
     await Promise.all(ids.map(id => TB.load(`panels/${id}.js`).catch(() => console.warn('no panel', id))));
     modes = modes.filter(m => panels[m.id]);
     if (!modes.length) modes = [{ id: 'markets', seconds: 0 }];

@@ -595,7 +595,15 @@
       "seconds": 25
     },
     {
+      "id": "onthisday",
+      "seconds": 20
+    },
+    {
       "id": "btc",
+      "seconds": 20
+    },
+    {
+      "id": "earth",
       "seconds": 20
     },
     {
@@ -603,11 +611,23 @@
       "seconds": 20
     },
     {
+      "id": "word",
+      "seconds": 20
+    },
+    {
       "id": "heatmap",
       "seconds": 20
     },
     {
+      "id": "flags",
+      "seconds": 25
+    },
+    {
       "id": "fx",
+      "seconds": 20
+    },
+    {
+      "id": "quakes",
       "seconds": 20
     },
     {
@@ -615,11 +635,23 @@
       "seconds": 20
     },
     {
+      "id": "sky",
+      "seconds": 20
+    },
+    {
       "id": "tasks",
       "seconds": 20
     },
     {
+      "id": "countdown",
+      "seconds": 20
+    },
+    {
       "id": "flights",
+      "seconds": 25
+    },
+    {
+      "id": "skyline",
       "seconds": 25
     },
     {

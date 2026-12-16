@@ -79,6 +79,18 @@ asked, what was decided, and what was done. The idea lists themselves are in [de
 - Brave, `start.sh`, the watchdog, the weekly job and the Swift helper were retired; the app removes the old launchd
   jobs on first run.
 
+## 9. "Twenty fun things for visitors" → chose 1, 2, 8, 9, 12, 18, 19, 20 + visitor mode
+
+The bar would face people sitting across the desk. Built On this day, Word of the day, Earth right now, Earthquakes,
+Guess the flag, Sky tonight, Countdowns and an ambient Kuwait skyline, and **Visitor mode**.
+
+- Mid-way: *"weather and prayer, market heatmap, world clocks are also visitor friendly"* → visitor mode became an
+  allow-list (only panels marked visitor-friendly show), safer than a block-list: a new panel stays hidden from visitors
+  until it's added to the list.
+- Private data is refused by the server in visitor mode, so nothing private can reach the screen even by accident.
+- Wikipedia's "On this day" picks include violent events; those are filtered out since visitors see them.
+- Checked the astronomy against the real sky: Venus as the morning star in mid-December 2026, the full moon on the 24th.
+
 ## Still open
 
 - Now playing hasn't been seen with music playing yet (the first play will trigger the Automation permission prompt

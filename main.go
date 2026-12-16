@@ -17,22 +17,25 @@ import (
 
 // Config mirrors config.json. Field order here is the order written back to disk.
 type Config struct {
-	Rows              []Row      `json:"rows"`
-	News              []Feed     `json:"news"`
-	Clocks            [][]string `json:"clocks"`
-	NewsPriority      []Tier     `json:"news_priority"`
-	NewsMaxAgeHours   float64    `json:"news_max_age_hours"`
-	NewsGeneralMax    int        `json:"news_general_max"`
-	Location          *Location  `json:"location,omitempty"`
-	Modes             []Mode     `json:"modes,omitempty"`
-	Transition        string     `json:"transition,omitempty"`         // wipe | flap | push | roll | fade
-	Transitions       []string   `json:"transitions,omitempty"`        // several styles, taken in turn
-	TransitionShuffle bool       `json:"transition_shuffle,omitempty"` // …or at random
-	HourlyFlap        *bool      `json:"hourly_flap,omitempty"`        // split-flap on the first switch of each hour
-	Breaking          *Breaking  `json:"breaking,omitempty"`
-	WorldClocks       []WorldClk `json:"world_clocks,omitempty"`
-	Flights           *Flights   `json:"flights,omitempty"`
-	DisplayName       string     `json:"display_name,omitempty"` // part of the bar display's name (default LC0801)
+	Rows              []Row       `json:"rows"`
+	News              []Feed      `json:"news"`
+	Clocks            [][]string  `json:"clocks"`
+	NewsPriority      []Tier      `json:"news_priority"`
+	NewsMaxAgeHours   float64     `json:"news_max_age_hours"`
+	NewsGeneralMax    int         `json:"news_general_max"`
+	Location          *Location   `json:"location,omitempty"`
+	Modes             []Mode      `json:"modes,omitempty"`
+	Transition        string      `json:"transition,omitempty"`         // wipe | flap | push | roll | fade
+	Transitions       []string    `json:"transitions,omitempty"`        // several styles, taken in turn
+	TransitionShuffle bool        `json:"transition_shuffle,omitempty"` // …or at random
+	HourlyFlap        *bool       `json:"hourly_flap,omitempty"`        // split-flap on the first switch of each hour
+	Breaking          *Breaking   `json:"breaking,omitempty"`
+	WorldClocks       []WorldClk  `json:"world_clocks,omitempty"`
+	Flights           *Flights    `json:"flights,omitempty"`
+	DisplayName       string      `json:"display_name,omitempty"`   // part of the bar display's name (default LC0801)
+	VisitorMode       bool        `json:"visitor_mode,omitempty"`   // always hide private panels on this setup
+	VisitorPanels     []string    `json:"visitor_panels,omitempty"` // panels shown in visitor mode
+	Countdowns        []Countdown `json:"countdowns,omitempty"`     // your own dates for the Countdowns panel
 }
 
 // Breaking sets when the breaking takeover interrupts the rotation (0 turns a trigger off).
@@ -44,6 +47,12 @@ type Breaking struct {
 	PrayerMinutes  int     `json:"prayer_minutes"`  // warning before each prayer
 	AQI            int     `json:"aqi"`             // air quality alert level (US AQI)
 	MeetingMinutes int     `json:"meeting_minutes"` // warning before each calendar event
+}
+
+type Countdown struct {
+	Name string `json:"name"`
+	Date string `json:"date"` // YYYY-MM-DD (or MM-DD for every year)
+	Icon string `json:"icon,omitempty"`
 }
 
 type WorldClk struct {

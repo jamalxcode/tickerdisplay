@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"sync"
 )
 
@@ -22,6 +23,7 @@ type Settings struct {
 	AlertsOff      []string `json:"alerts_off"`            // news | btc | prayer | aqi | meeting
 	Screen         string   `json:"screen,omitempty"`      // the display to show the bar on ("" = find it)
 	BarHidden      bool     `json:"bar_hidden"`
+	VisitorMode    bool     `json:"visitor_mode"`              // the bar faces visitors: never show private information
 	ListsRefreshed string   `json:"lists_refreshed,omitempty"` // ISO week of the last crypto re-rank
 }
 
@@ -87,10 +89,19 @@ func mergedConfig() (map[string]any, error) {
 		return nil, err
 	}
 	s := getSettings()
+	visitor := visitorMode()
+	cfg["visitor_mode"] = visitor
+	cfg["private_panels"] = privatePanels
+	allowed := visitorPanels()
+	cfg["visitor_panels"] = allowed
 	if modes, ok := cfg["modes"].([]any); ok {
 		var keep []any
 		for _, m := range modes {
-			if mm, ok := m.(map[string]any); ok && slices.Contains(s.HiddenPanels, fmt.Sprint(mm["id"])) {
+			id := ""
+			if mm, ok := m.(map[string]any); ok {
+				id = fmt.Sprint(mm["id"])
+			}
+			if slices.Contains(s.HiddenPanels, id) || (visitor && !slices.Contains(allowed, id)) {
 				continue
 			}
 			keep = append(keep, m)
@@ -114,6 +125,9 @@ func mergedConfig() (map[string]any, error) {
 		b = map[string]any{}
 		cfg["breaking"] = b
 	}
+	if visitor {
+		b["meeting_minutes"] = 0
+	}
 	for _, a := range s.AlertsOff {
 		if f := alertFields[a]; f != "" {
 			b[f] = 0
@@ -131,11 +145,64 @@ func configHandler(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, cfg)
 }
 
+// Visitor mode: for a bar that faces people across the desk. These panels show private things
+// (meetings, to-dos, what you're listening to, what's running on your Mac); in visitor mode they
+// leave the rotation, the meeting alert is off, and the server refuses their data outright, so
+// nothing private can reach the screen even if the page asked for it.
+var privatePanels = []string{"calendar", "tasks", "music", "system"}
+
+// …and only these panels are shown to visitors (config.json "visitor_panels" can change the list;
+// private panels are never allowed, whatever it says).
+var defaultVisitorPanels = []string{"today", "heatmap", "clocks", "onthisday", "word", "earth", "quakes", "flags", "sky", "countdown", "skyline"}
+
+func visitorPanels() []string {
+	list := defaultVisitorPanels
+	if cfg, err := loadConfig(); err == nil && len(cfg.VisitorPanels) > 0 {
+		list = cfg.VisitorPanels
+	}
+	var out []string
+	for _, id := range list {
+		if !slices.Contains(privatePanels, id) {
+			out = append(out, id)
+		}
+	}
+	return out
+}
+
+var privatePaths = []string{"/agenda", "/music", "/system", "/tasks.md", "/.helper/", "/config.before-update.json"}
+
+func visitorMode() bool {
+	if getSettings().VisitorMode {
+		return true
+	}
+	cfg, err := loadConfig()
+	return err == nil && cfg.VisitorMode
+}
+
+// visitorGuard answers 403 for private data while visitor mode is on.
+func visitorGuard(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if visitorMode() {
+			for _, p := range privatePaths {
+				if r.URL.Path == p || (strings.HasSuffix(p, "/") && strings.HasPrefix(r.URL.Path, p)) {
+					w.Header().Set("Content-Type", "application/json")
+					w.WriteHeader(http.StatusForbidden)
+					w.Write([]byte(`{"visitor_mode":true}`))
+					return
+				}
+			}
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
 // panelNames lists every display the menu offers, in config order (falling back to the known set).
 var panelTitles = map[string]string{
 	"markets": "Markets (price tapes)", "today": "Today — weather & prayer", "btc": "Bitcoin chart",
 	"calendar": "Calendar", "heatmap": "Market heatmap", "fx": "Dinar & gold", "clocks": "World clocks",
 	"tasks": "To do", "flights": "Airspace radar", "music": "Now playing", "system": "Your Mac",
+	"onthisday": "On this day", "word": "Word of the day", "earth": "Earth — day & night", "quakes": "Earthquakes",
+	"flags": "Guess the flag", "sky": "Sky tonight", "countdown": "Countdowns", "skyline": "Kuwait skyline (ambient)",
 }
 
 func panelIDs() []string {
